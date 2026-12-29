@@ -1,0 +1,4144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7fd0f8">
+<title>Pizza Empire 3D</title>
+<meta name="description" content="A colorful full-screen 3D pizza restaurant tycoon game. Bake pizzas, run a drive-thru, serve VIPs, hire staff, expand your shop and unlock the party floor.">
+<meta property="og:title" content="Pizza Empire 3D">
+<meta property="og:description" content="A colorful full-screen 3D pizza restaurant tycoon game. Bake pizzas, run a drive-thru, serve VIPs, hire staff, expand your shop and unlock the party floor.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #e2362a;
+    --red-dark: #a81e15;
+    --gold: #ffcb2e;
+    --gold-dark: #c98c0b;
+    --green: #22b455;
+    --green-dark: #157c3a;
+    --blue: #2d7ff9;
+    --blue-dark: #1a54b8;
+    --ink: #241933;
+    --cream: #fffdf7;
+    --sky: #7fd0f8;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--sky);
+    color: var(--ink);
+    font-family: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  #wrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(180deg, #6dc9f7 0%, #c8eeff 55%, #75c85b 100%);
+  }
+
+  @supports (height: 100dvh) {
+    #wrap { height: 100dvh; }
+  }
+
+  #wrap > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    touch-action: none;
+  }
+
+  #gl-canvas { z-index: 1; }
+  #hud-canvas { z-index: 2; pointer-events: auto; }
+
+  /* Top Game Bar */
+  #topbar {
+    position: absolute;
+    top: calc(10px + var(--safe-t));
+    left: calc(10px + var(--safe-l));
+    right: calc(10px + var(--safe-r));
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    pointer-events: auto;
+  }
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 12px 0 8px;
+    background: rgba(255, 253, 247, 0.96);
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
+    border-radius: 14px;
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 10px rgba(36, 25, 51, 0.18);
+  }
+
+  .stat-coin-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff4a6, #ffc71f 55%, #d68d00 100%);
+    border: 2px solid #8a5600;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .stat-sub {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    line-height: 1.05;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #6b5d7a;
+    text-transform: none;
+    letter-spacing: 0.01em;
+  }
+
+  .stat-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  /* Rush Hour Meter */
+  #rush-wrap {
+    position: absolute;
+    top: calc(60px + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    pointer-events: none;
+    width: min(220px, 56vw);
+  }
+
+  #rush-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(36, 25, 51, 0.72);
+    border: 2px solid #fffdf7;
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.22);
+  }
+
+  #rush-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff9900, #ffd82e, #ff4726);
+    border-radius: 999px;
+    transition: width 140ms ease-out;
+  }
+
+  #rush-wrap.active #rush-fill {
+    background: linear-gradient(90deg, #fff46b, #ffae00, #ff3a2d);
+  }
+
+  #rush-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 0 #241933, 0 -1px 0 #241933, 1px 0 0 #241933, -1px 0 0 #241933;
+    white-space: nowrap;
+  }
+
+  /* Arcade Buttons */
+  .arc-btn {
+    font-family: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--ink);
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-bottom: 5px solid var(--red-dark);
+    border-radius: 14px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(36, 25, 51, 0.2);
+    transition: transform 90ms ease-out, border-bottom-width 90ms ease-out, opacity 120ms;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .arc-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+  }
+
+  .arc-btn.red {
+    background: linear-gradient(180deg, #ff5d47, #e2362a);
+    color: #fff;
+    border-bottom-color: var(--red-dark);
+  }
+
+  .arc-btn.gold {
+    background: linear-gradient(180deg, #ffe35a, #f9b218);
+    color: var(--ink);
+    border-bottom-color: #b87600;
+  }
+
+  .arc-btn.green {
+    background: linear-gradient(180deg, #43d66d, #1fa34c);
+    color: #fff;
+    border-bottom-color: var(--green-dark);
+  }
+
+  .arc-btn.blue {
+    background: linear-gradient(180deg, #56a0ff, #256ce0);
+    color: #fff;
+    border-bottom-color: var(--blue-dark);
+  }
+
+  .arc-btn.icon-only {
+    width: 44px;
+    padding: 0;
+    font-size: 18px;
+  }
+
+  .arc-btn[hidden] { display: none !important; }
+
+  #dash-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 4px;
+    width: 100%;
+    background: rgba(36, 25, 51, 0.22);
+    pointer-events: none;
+  }
+
+  #dash-bar > span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: #fff46b;
+  }
+
+  /* Side Floating Controls */
+  #side-left {
+    position: absolute;
+    left: calc(10px + var(--safe-l));
+    top: calc(74px + var(--safe-t));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #ui-right {
+    position: absolute;
+    right: calc(10px + var(--safe-r));
+    bottom: calc(14px + var(--safe-b));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  #ui-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Bottom contextual hint */
+  #task-banner {
+    position: absolute;
+    left: 50%;
+    bottom: calc(14px + var(--safe-b));
+    transform: translateX(-50%);
+    z-index: 8;
+    background: rgba(36, 25, 51, 0.86);
+    color: #fffdf7;
+    border: 2px solid #ffd82e;
+    border-radius: 14px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    max-width: calc(100vw - 170px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #task-banner:empty { display: none; }
+
+  /* Upgrade Modal / Drawer */
+  #panel {
+    position: absolute;
+    left: calc(10px + var(--safe-l));
+    top: calc(184px + var(--safe-t));
+    z-index: 20;
+    width: min(270px, calc(100vw - 24px));
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-bottom-width: 6px;
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 12px 28px rgba(36, 25, 51, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #panel[hidden] { display: none !important; }
+
+  #panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    padding-bottom: 4px;
+    border-bottom: 2px solid rgba(36, 25, 51, 0.1);
+  }
+
+  #panel-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    background: #ffe9e6;
+    color: var(--red-dark);
+    font-weight: 800;
+    font-size: 16px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  #panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 48vh;
+    overflow-y: auto;
+  }
+
+  .upg-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 13px;
+    border: 2px solid var(--ink);
+    border-bottom: 4px solid #b87600;
+    background: linear-gradient(180deg, #fff5cc, #ffe17a);
+    color: var(--ink);
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .upg-btn.maxed {
+    background: #e9e6ee;
+    border-bottom-color: #9e96ad;
+    color: #5f556f;
+    cursor: default;
+  }
+
+  .upg-btn:active:not(.maxed) {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+  }
+
+  .upg-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.1;
+  }
+
+  .upg-lvl {
+    font-size: 11px;
+    font-weight: 700;
+    color: #5d4f6b;
+  }
+
+  .upg-cost {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--red-dark);
+    white-space: nowrap;
+  }
+
+  /* Toast / Status Message */
+  #msg {
+    position: absolute;
+    left: 50%;
+    top: calc(108px + var(--safe-t));
+    transform: translateX(-50%);
+    z-index: 25;
+    max-width: min(360px, 86vw);
+    background: var(--cream);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-bottom-width: 5px;
+    border-radius: 16px;
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.35;
+    box-shadow: 0 10px 24px rgba(36, 25, 51, 0.25);
+  }
+
+  #msg:empty { display: none; }
+  #msg:not(:empty) { padding: 10px 16px; }
+
+  /* Full-Screen Start Overlay */
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(36px + var(--safe-t)) 20px calc(38px + var(--safe-b));
+    background: linear-gradient(180deg, rgba(16, 42, 74, 0.34) 0%, rgba(16, 42, 74, 0.08) 50%, rgba(16, 42, 74, 0.42) 100%);
+    pointer-events: auto;
+  }
+
+  #start-screen[hidden] { display: none !important; }
+
+  #brand-box {
+    text-align: center;
+    margin-top: 2vh;
+  }
+
+  #brand-title {
+    margin: 0;
+    font-size: clamp(42px, 11vw, 72px);
+    font-weight: 800;
+    line-height: 0.94;
+    color: #fff6c9;
+    -webkit-text-stroke: 3px var(--red-dark);
+    text-shadow: 0 6px 0 var(--red-dark), 0 12px 24px rgba(36, 25, 51, 0.42);
+    letter-spacing: -0.01em;
+  }
+
+  #brand-sub {
+    margin: 10px 0 0;
+    font-size: clamp(14px, 4vw, 18px);
+    font-weight: 800;
+    color: #fffdf7;
+    text-shadow: 0 2px 0 var(--ink), 0 4px 12px rgba(0,0,0,0.45);
+  }
+
+  #start-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  #play-btn {
+    width: 100%;
+    height: 62px;
+    font-size: 26px;
+    border-radius: 20px;
+    border: 3px solid var(--ink);
+    border-bottom: 7px solid var(--green-dark);
+    background: linear-gradient(180deg, #57ea7f, #1eb24f);
+    color: #fff;
+    text-shadow: 0 2px 0 var(--green-dark);
+    box-shadow: 0 10px 24px rgba(36, 25, 51, 0.35);
+    cursor: pointer;
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    transition: transform 90ms ease-out, border-bottom-width 90ms ease-out;
+  }
+
+  #play-btn:active {
+    transform: translateY(3px);
+    border-bottom-width: 3px;
+  }
+
+  #start-hint {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fffdf7;
+    text-shadow: 0 2px 0 var(--ink);
+  }
+
+  #map-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ffcb2e;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    line-height: 1;
+  }
+  #map-badge[hidden] { display: none !important; }
+  #map-btn { overflow: visible; }
+
+  /* Illustrated Rajasthan & India Empire Map Modal */
+  #map-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(20, 14, 34, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
+    pointer-events: auto;
+  }
+  #map-modal[hidden] { display: none !important; }
+
+  #map-card {
+    width: min(760px, 100%);
+    max-height: 100%;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-bottom-width: 7px;
+    border-radius: 22px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #map-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #ffecb3, #ffd56b);
+    border-bottom: 3px solid var(--ink);
+  }
+  #map-title-wrap {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  #map-title {
+    font-size: clamp(16px, 4.2vw, 20px);
+    font-weight: 800;
+    color: var(--ink);
+  }
+  #map-sub {
+    font-size: 12px;
+    font-weight: 700;
+    color: #5e4422;
+  }
+  #map-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
+    background: #ffe3de;
+    color: var(--red-dark);
+    font-weight: 800;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  #map-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #fff8e8;
+    border-bottom: 2px solid rgba(36, 25, 51, 0.12);
+    flex-wrap: wrap;
+  }
+  .map-tab {
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 11px;
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
+    background: #f2ece0;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .map-tab.active {
+    background: linear-gradient(180deg, #ff7056, #e2362a);
+    color: #fff;
+    border-bottom-color: var(--red-dark);
+  }
+  .map-tab.locked {
+    background: #e4e1ea;
+    color: #6b617a;
+    border-bottom-color: #9e96ad;
+  }
+  #map-collect-all {
+    margin-left: auto;
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 11px;
+    border: 2px solid var(--ink);
+    border-bottom-width: 4px;
+    background: linear-gradient(180deg, #57ea7f, #1fa34c);
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #map-collect-all[hidden] { display: none !important; }
+
+  #map-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 220px;
+    max-height: 54vh;
+    background: linear-gradient(180deg, #bfe8ff 0%, #dcf4ff 55%, #e8f8e0 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #map-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 54vh;
+    display: block;
+    touch-action: manipulation;
+  }
+  .map-pin { cursor: pointer; }
+  .map-pin-label {
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 11.5px;
+    fill: #241933;
+    paint-order: stroke;
+    stroke: #fffdf7;
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .map-pin-label.unlocked { fill: #0e5a28; }
+  .map-pin-label.active { fill: #a81e15; font-size: 12.5px; }
+
+  #map-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #fffdf7;
+    border-top: 3px solid var(--ink);
+    flex-wrap: wrap;
+  }
+  #map-info-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+    flex: 1 1 220px;
+  }
+  #map-city-name {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #map-city-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 2px solid var(--ink);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  #map-city-spec {
+    font-size: 13px;
+    font-weight: 700;
+    color: #5a4326;
+  }
+  #map-city-perks {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a54b8;
+  }
+  #map-action {
+    font-family: 'Baloo 2', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 13px;
+    border: 2px solid var(--ink);
+    border-bottom-width: 5px;
+    background: linear-gradient(180deg, #57ea7f, #1fa34c);
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #map-action.buy {
+    background: linear-gradient(180deg, #ffe35a, #f9a818);
+    color: var(--ink);
+    border-bottom-color: #b87600;
+  }
+  #map-action.current {
+    background: #e9e6ee;
+    color: #5d526e;
+    border-bottom-color: #9e96ad;
+    cursor: default;
+  }
+
+  @media (max-width: 520px) {
+    .stat-card { height: 40px; font-size: 15px; padding: 0 9px 0 6px; }
+    .stat-coin-icon { width: 22px; height: 22px; font-size: 12px; }
+    .stat-val { font-size: 14px; }
+    .stat-label { font-size: 9px; }
+    .arc-btn { font-size: 12px; min-height: 42px; padding: 0 9px; border-radius: 12px; }
+    .arc-btn.icon-only { width: 42px; }
+    #side-left { top: calc(68px + var(--safe-t)); }
+    #rush-wrap { top: calc(56px + var(--safe-t)); width: min(170px, 48vw); }
+    #task-banner { font-size: 12px; padding: 5px 10px; max-width: calc(100vw - 130px); }
+    #panel { top: calc(215px + var(--safe-t)); }
+    #map-card { border-radius: 16px; }
+    #map-action { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="hud-canvas" aria-label="Pizza restaurant game"></canvas>
+
+  <div id="topbar">
+    <div class="hud-group">
+      <div class="stat-card" aria-label="Coins">
+        <span class="stat-coin-icon">🪙</span>
+        <span id="coin-val">0</span>
+      </div>
+      <div class="stat-card" aria-label="Served customers">
+        <div class="stat-sub">
+          <span class="stat-label" id="star-val">★ 1</span>
+          <span class="stat-val" id="served-val">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group" id="ui-top-actions">
+      <button class="arc-btn icon-only" id="gift" title="Daily gift" aria-label="Daily gift">🎁</button>
+      <button class="arc-btn icon-only" id="goal" title="Goals" aria-label="Goals">🏆</button>
+      <button class="arc-btn icon-only" id="snd" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button class="arc-btn icon-only" id="fs" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
+    </div>
+  </div>
+
+  <div id="rush-wrap">
+    <div id="rush-track"><div id="rush-fill"></div></div>
+    <div id="rush-label">Rush 0%</div>
+  </div>
+
+  <div id="side-left">
+    <button class="arc-btn gold" id="boost">⬆️ Boost</button>
+    <button class="arc-btn blue" id="hire">🤵 Hire</button>
+    <button class="arc-btn red" id="map-btn" aria-label="Open map">🗺️ <span id="map-btn-city">जयपुर</span><span id="map-badge" hidden>!</span></button>
+  </div>
+
+  <div id="ui-right">
+    <button class="arc-btn gold" id="beer" hidden>🍺 Beer 10</button>
+    <button class="arc-btn red" id="dance" hidden>💃 Dance</button>
+    <button class="arc-btn green" id="dash">⚡ Dash<span id="dash-bar"><span id="dash-fill"></span></span></button>
+  </div>
+
+  <div id="panel" hidden>
+    <div id="panel-head">
+      <span id="panel-title">Upgrades</span>
+      <button id="panel-close" aria-label="Close panel">✕</button>
+    </div>
+    <div id="panel-body"></div>
+  </div>
+
+  <div id="map-modal" hidden>
+    <div id="map-card">
+      <div id="map-head">
+        <div id="map-title-wrap">
+          <div id="map-title">🗺️ राजस्थान फ़ूड साम्राज्य</div>
+          <div id="map-sub">जयपुर से शुरू · सभी 18 शहर खोलें और भारत मैप अनलॉक करें!</div>
+        </div>
+        <button id="map-close" aria-label="Close map">✕</button>
+      </div>
+      <div id="map-tabs">
+        <button class="map-tab active" id="tab-rj">🏰 राजस्थान (1/18)</button>
+        <button class="map-tab locked" id="tab-in">🇮🇳 भारत 🔒</button>
+        <button id="map-collect-all" hidden>🪙 जमा करें (+0)</button>
+      </div>
+      <div id="map-stage">
+        <svg id="map-svg" viewBox="0 0 640 520" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="map-info">
+        <div id="map-info-text">
+          <div id="map-city-name"><span id="map-city-swatch"></span><span id="map-city-title">जयपुर · Jaipur</span></div>
+          <div id="map-city-spec">🍛 दाल बाटी चूरमा &amp; प्याज़ कचौरी</div>
+          <div id="map-city-perks">टिप ×1.0 · भीड़ ×1.0 · पैसिव +10/5s</div>
+        </div>
+        <button id="map-action" class="current">अभी आप यहाँ हैं ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="msg" role="status"></div>
+  <div id="task-banner"></div>
+
+  <div id="start-screen">
+    <div id="brand-box">
+      <h1 id="brand-title">GB PIZZA<br>EMPIRE</h1>
+      <p id="brand-sub">जयपुर से पूरा भारत · हर शहर की असली पहचान!</p>
+    </div>
+    <div id="start-actions">
+      <button id="play-btn">▶ PLAY</button>
+      <div id="start-hint">Touch &amp; drag anywhere or use arrow keys</div>
+    </div>
+  </div>
+</div>
+
+<script src="/three.min.js"></script>
+<script>
+(() => {
+  const cv = document.getElementById('hud-canvas');
+  const c = cv.getContext('2d');
+  const wrap = document.getElementById('wrap');
+  const $ = id => document.getElementById(id);
+
+  // Detect software WebGL strictly for rendering cost (pixelRatio, shadows, antialias, pacing)
+  const isSoftwareGl = (() => {
+    try {
+      const probe = document.createElement('canvas');
+      const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    } catch (e) {
+      return true;
+    }
+  })();
+
+  const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  let vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1 : 1.5);
+
+  // ---------- Game State (preserves localStorage.pizzaEmpire2!) ----------
+  let S = {
+    money: 0, cap: 0, spd: 0, oven: 0, help: 0, served: 0, chef: 0, room: 0,
+    menu: 0, big: 0, drink: 0, auto: 0, front: 0, clean: 0, lounge: 0, wc: 0,
+    store: 0, snacks: 0, fridge: 0, party: 0, park: 0, counter: 0, wspd: 0,
+    dough: 4, doughUp: 0, day: "", goal: 0,
+    // New App-Store Pizza Tycoon upgrades
+    drivethru: 0, dtw: 0, bestCombo: 0, lastTs: 0,
+    // Rajasthan & India Franchise Map!
+    city: 'jaipur', unlockedCities: { jaipur: 1 }, cityBank: {}, indiaUnlocked: 0
+  };
+  try {
+    Object.assign(S, JSON.parse(localStorage.pizzaEmpire2 || '{}'));
+  } catch (e) {}
+  if (!S.unlockedCities || typeof S.unlockedCities !== 'object') S.unlockedCities = { jaipur: 1 };
+  S.unlockedCities.jaipur = 1;
+  if (!S.cityBank || typeof S.cityBank !== 'object') S.cityBank = {};
+
+  // ---------- Rajasthan (18 cities) & India (14 cities) Real-World Map Data ----------
+  // Each city has its own authentic famous main dish (replaces Pizza), famous snack (replaces Burger),
+  // local signboard brand, and iconic 3D landmark. Shop walls/floor/awning/sky keep classic original colors!
+  const RJ_CITIES = [
+    { id: 'jaipur', hi: 'जयपुर', en: 'Jaipur', brand: 'जयपुर दरबार', region: 'राजधानी · Pink City', lat: 26.91, lon: 75.79, cost: 0, passive: 10, tipMult: 1.0, speedMult: 1.0, ovenBonus: 0, patBonus: 1.0, color: '#e86a82', specIcon: '🍛', spec: 'दाल बाटी चूरमा & प्याज़ कचौरी', main: 'दाल बाटी चूरमा', mainIcon: '🍛', mainModel: 'dalbaati', snack: 'प्याज़ कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'hawamahal', dx: -24, dy: -14 },
+    { id: 'bamanwas', hi: 'बामनवास', en: 'Bamanwas', brand: 'देसी रसोई', region: 'सवाई माधोपुर ज़िला', lat: 26.55, lon: 76.56, cost: 180, passive: 14, tipMult: 1.12, speedMult: 1.05, ovenBonus: 0.04, patBonus: 1.15, color: '#8d6e63', specIcon: '🧈', spec: 'बाजरा बाटी & देसी गुड़ टिक्कड़', main: 'बाजरा बाटी', mainIcon: '🧈', mainModel: 'dalbaati', snack: 'गुड़ टिक्कड़', snackIcon: '🫓', snackModel: 'tikkad', lm: 'chhatri', dx: -48, dy: 4 },
+    { id: 'wazirpur', hi: 'वजीरपुर', en: 'Wazirpur', brand: 'मावा घेवर', region: 'गंगापुर सिटी ज़िला', lat: 26.58, lon: 76.76, cost: 220, passive: 16, tipMult: 1.15, speedMult: 1.08, ovenBonus: 0.05, patBonus: 1.1, color: '#d4a017', specIcon: '🍯', spec: 'मलाई घेवर & गरम कचौरी', main: 'मलाई घेवर', mainIcon: '🍯', mainModel: 'malpua', snack: 'गरम कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'mustard', dx: 40, dy: -16 },
+    { id: 'gangapur_city', hi: 'गंगापुर सिटी', en: 'Gangapur City', brand: 'खीरमोहन हाउस', region: 'पूर्वी राजस्थान जंक्शन', lat: 26.47, lon: 76.72, cost: 280, passive: 20, tipMult: 1.18, speedMult: 1.16, ovenBonus: 0.08, patBonus: 1.05, color: '#e67e22', specIcon: '🍯', spec: 'खीरमोहन मिठाई & स्पेशल टिक्कड़', main: 'खीरमोहन मिठाई', mainIcon: '🍯', mainModel: 'kheermohan', snack: 'स्पेशल टिक्कड़', snackIcon: '🫓', snackModel: 'tikkad', lm: 'train', dx: 52, dy: 16 },
+    { id: 'khedli', hi: 'खेडली', en: 'Khedli', brand: 'मंडी स्वाद', region: 'अलवर-भरतपुर मंडी', lat: 27.20, lon: 77.01, cost: 320, passive: 22, tipMult: 1.2, speedMult: 1.14, ovenBonus: 0.06, patBonus: 1.08, color: '#c0392b', specIcon: '🌽', spec: 'मक्का सरसों रोटी & मसाला समोसा', main: 'मक्का रोटी', mainIcon: '🌽', mainModel: 'tikkad', snack: 'मसाला समोसा', snackIcon: '🔺', snackModel: 'samosa', lm: 'mandi', dx: 0, dy: -16 },
+    { id: 'gangapur_bh', hi: 'गंगापुर', en: 'Gangapur', brand: 'खीरमोहन हाउस', region: 'भीलवाड़ा · गंगापुर सिटी थीम', lat: 25.22, lon: 74.26, cost: 360, passive: 24, tipMult: 1.22, speedMult: 1.12, ovenBonus: 0.08, patBonus: 1.12, color: '#e67e22', specIcon: '🍯', spec: 'खीरमोहन मिठाई & स्पेशल टिक्कड़', main: 'खीरमोहन मिठाई', mainIcon: '🍯', mainModel: 'kheermohan', snack: 'स्पेशल टिक्कड़', snackIcon: '🫓', snackModel: 'tikkad', lm: 'train', dx: -40, dy: 0 },
+    { id: 'sawai_madhopur', hi: 'सवाई माधोपुर', en: 'Sawai Madhopur', brand: 'रणथंभौर स्वाद', region: 'रणथंभौर सफारी', lat: 26.02, lon: 76.35, cost: 420, passive: 28, tipMult: 1.28, speedMult: 1.12, ovenBonus: 0.06, patBonus: 1.15, color: '#2f855a', specIcon: '🍐', spec: 'अमरूद रबड़ी & सफारी बाटी', main: 'अमरूद रबड़ी', mainIcon: '🍐', mainModel: 'sweet_box', snack: 'सफारी बाटी', snackIcon: '🧈', snackModel: 'dalbaati', lm: 'safari', dx: 0, dy: 24 },
+    { id: 'alwar', hi: 'अलवर', en: 'Alwar', brand: 'कलाकंद महल', region: 'अरावली हिल्स', lat: 27.55, lon: 76.63, cost: 480, passive: 30, tipMult: 1.26, speedMult: 1.16, ovenBonus: 0.08, patBonus: 1.1, color: '#2e7d32', specIcon: '🍮', spec: 'अलवर मिल्क केक & प्याज़ कचौरी', main: 'मिल्क केक', mainIcon: '🍮', mainModel: 'kalakand', snack: 'प्याज़ कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'chhatri', dx: -20, dy: -16 },
+    { id: 'bharatpur', hi: 'भरतपुर', en: 'Bharatpur', brand: 'ब्रज मिठाई', region: 'केवलादेव पक्षी विहार', lat: 27.22, lon: 77.49, cost: 520, passive: 32, tipMult: 1.28, speedMult: 1.15, ovenBonus: 0.08, patBonus: 1.14, color: '#3f826d', specIcon: '🍬', spec: 'ब्रज पेठा बर्फी & मूंग कचौरी', main: 'पेठा बर्फी', mainIcon: '🍬', mainModel: 'kalakand', snack: 'मूंग कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'lake', dx: 34, dy: 8 },
+    { id: 'sikar', hi: 'सीकर', en: 'Sikar', brand: 'शेखावाटी स्वाद', region: 'शेखावाटी हवेलियाँ', lat: 27.61, lon: 75.14, cost: 560, passive: 34, tipMult: 1.3, speedMult: 1.18, ovenBonus: 0.09, patBonus: 1.12, color: '#d97706', specIcon: '🥟', spec: 'शेखावाटी कचौरी & मलाई जलेबी', main: 'शेखावाटी कचौरी', mainIcon: '🥟', mainModel: 'kachori', snack: 'मलाई जलेबी', snackIcon: '🥨', snackModel: 'jalebi', lm: 'hawamahal', dx: -12, dy: -15 },
+    { id: 'pushkar', hi: 'पुष्कर', en: 'Pushkar', brand: 'पुष्कर रबड़ी', region: 'तीर्थ & रोज़ सिटी', lat: 26.49, lon: 74.55, cost: 600, passive: 36, tipMult: 1.35, speedMult: 1.15, ovenBonus: 0.08, patBonus: 1.22, color: '#ec4899', specIcon: '🥞', spec: 'पुष्कर मालपुआ & रोज़ रबड़ी लस्सी', main: 'पुष्कर मालपुआ', mainIcon: '🥞', mainModel: 'malpua', snack: 'रोज़ लस्सी', snackIcon: '🌹', snackModel: 'lassi', lm: 'lake', dx: -38, dy: -12 },
+    { id: 'ajmer', hi: 'अजमेर', en: 'Ajmer', brand: 'अजमेर दरबार', region: 'सूफ़ी शहर', lat: 26.45, lon: 74.64, cost: 640, passive: 38, tipMult: 1.34, speedMult: 1.2, ovenBonus: 0.1, patBonus: 1.18, color: '#17a2b8', specIcon: '🍮', spec: 'सोहन हलवा & कढ़ी कचौरी', main: 'सोहन हलवा', mainIcon: '🍮', mainModel: 'kalakand', snack: 'कढ़ी कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'dome', dx: 28, dy: 16 },
+    { id: 'kota', hi: 'कोटा', en: 'Kota', brand: 'कोटा कचौरी', region: 'एजुकेशन हब · चंबल', lat: 25.21, lon: 75.86, cost: 700, passive: 44, tipMult: 1.38, speedMult: 1.32, ovenBonus: 0.14, patBonus: 1.12, color: '#2d7ff9', specIcon: '🥟', spec: 'कोटा कचौरी & पोहा-जलेबी', main: 'कोटा कचौरी', mainIcon: '🥟', mainModel: 'kachori', snack: 'पोहा-जलेबी', snackIcon: '🥨', snackModel: 'jalebi', lm: 'kota', dx: 12, dy: 20 },
+    { id: 'chittorgarh', hi: 'चित्तौड़गढ़', en: 'Chittorgarh', brand: 'मेवाड़ रसोई', region: 'वीरता का गढ़', lat: 24.89, lon: 74.63, cost: 760, passive: 46, tipMult: 1.4, speedMult: 1.2, ovenBonus: 0.12, patBonus: 1.18, color: '#991b1b', specIcon: '🍛', spec: 'मेवाड़ी दाल बाटी & मक्का ढोकला', main: 'मेवाड़ी दाल बाटी', mainIcon: '🍛', mainModel: 'dalbaati', snack: 'मक्का ढोकला', snackIcon: '🟡', snackModel: 'dhokla', lm: 'fort', dx: 22, dy: 18 },
+    { id: 'bikaner', hi: 'बीकानेर', en: 'Bikaner', brand: 'बीकानेर नमकीन', region: 'थार का मसाला गढ़', lat: 28.02, lon: 73.31, cost: 850, passive: 50, tipMult: 1.44, speedMult: 1.22, ovenBonus: 0.14, patBonus: 1.15, color: '#b45309', specIcon: '⚪', spec: 'बीकानेरी रसगुल्ला & भुजिया', main: 'रसगुल्ला थाली', mainIcon: '⚪', mainModel: 'rasgulla', snack: 'बीकानेरी भुजिया', snackIcon: '🥨', snackModel: 'bhujia', lm: 'fort', dx: 0, dy: -14 },
+    { id: 'jaisalmer', hi: 'जैसलमेर', en: 'Jaisalmer', brand: 'स्वर्ण रसोई', region: 'गोल्डन सिटी · थार', lat: 26.92, lon: 70.91, cost: 950, passive: 56, tipMult: 1.5, speedMult: 1.2, ovenBonus: 0.16, patBonus: 1.2, color: '#d4a017', specIcon: '🟠', spec: 'घोटुआ लड्डू & केर सांगरी रोटी', main: 'घोटुआ लड्डू', mainIcon: '🟠', mainModel: 'laddu', snack: 'केर सांगरी', snackIcon: '🫓', snackModel: 'tikkad', lm: 'desert', dx: 0, dy: 18 },
+    { id: 'jodhpur', hi: 'जोधपुर', en: 'Jodhpur', brand: 'जोधपुर मिर्ची', region: 'ब्लू सिटी · मारवाड़', lat: 26.24, lon: 73.02, cost: 1050, passive: 62, tipMult: 1.55, speedMult: 1.26, ovenBonus: 0.16, patBonus: 1.2, color: '#3b82f6', specIcon: '🌶️', spec: 'मिरची वड़ा थाली & मावा कचौरी', main: 'मिरची वड़ा', mainIcon: '🌶️', mainModel: 'kachori', snack: 'मावा कचौरी', snackIcon: '🥟', snackModel: 'kachori_s', lm: 'bluehaveli', dx: -12, dy: 16 },
+    { id: 'udaipur', hi: 'उदयपुर', en: 'Udaipur', brand: 'मेवाड़ पैलेस', region: 'लेक सिटी · झीलों की नगरी', lat: 24.58, lon: 73.71, cost: 1200, passive: 72, tipMult: 1.65, speedMult: 1.28, ovenBonus: 0.18, patBonus: 1.25, color: '#0ea5e9', specIcon: '🍛', spec: 'राजसी दाल बाटी & केसर लस्सी', main: 'राजसी दाल बाटी', mainIcon: '🍛', mainModel: 'dalbaati', snack: 'केसर लस्सी', snackIcon: '🥛', snackModel: 'lassi', lm: 'lake', dx: -20, dy: 18 }
+  ];
+
+  const IN_CITIES = [
+    { id: 'delhi', hi: 'दिल्ली', en: 'Delhi', brand: 'चाँदनी चौक', region: 'राष्ट्रीय राजधानी', lat: 28.61, lon: 77.21, cost: 1500, passive: 95, tipMult: 1.75, speedMult: 1.38, ovenBonus: 0.2, patBonus: 1.15, color: '#e2362a', specIcon: '🍛', spec: 'छोले भटूरे & आलू टिक्की चाट', main: 'छोले भटूरे', mainIcon: '🍛', mainModel: 'chole', snack: 'आलू टिक्की', snackIcon: '🔺', snackModel: 'samosa', lm: 'fort', dx: 18, dy: -12 },
+    { id: 'amritsar', hi: 'अमृतसर', en: 'Amritsar', brand: 'पंजाबी ढाबा', region: 'पंजाब', lat: 31.63, lon: 74.87, cost: 1600, passive: 100, tipMult: 1.78, speedMult: 1.3, ovenBonus: 0.2, patBonus: 1.25, color: '#f59e0b', specIcon: '🫓', spec: 'अमृतसरी कुल्चा & पटियाला लस्सी', main: 'अमृतसरी कुल्चा', mainIcon: '🫓', mainModel: 'chole', snack: 'पटियाला लस्सी', snackIcon: '🥛', snackModel: 'lassi', lm: 'dome', dx: -10, dy: -14 },
+    { id: 'ahmedabad', hi: 'अहमदाबाद', en: 'Ahmedabad', brand: 'गुजरात स्वाद', region: 'गुजरात', lat: 23.02, lon: 72.57, cost: 1700, passive: 105, tipMult: 1.8, speedMult: 1.32, ovenBonus: 0.2, patBonus: 1.2, color: '#e67e22', specIcon: '🟡', spec: 'खमण ढोकला & गरम फ़ाफ़ड़ा', main: 'खमण ढोकला', mainIcon: '🟡', mainModel: 'dhokla', snack: 'गरम फ़ाफ़ड़ा', snackIcon: '🥨', snackModel: 'bhujia', lm: 'chhatri', dx: -26, dy: 12 },
+    { id: 'lucknow', hi: 'लखनऊ', en: 'Lucknow', brand: 'नवाबी रसोई', region: 'उत्तर प्रदेश', lat: 26.85, lon: 80.95, cost: 1800, passive: 112, tipMult: 1.85, speedMult: 1.3, ovenBonus: 0.22, patBonus: 1.25, color: '#8b5cf6', specIcon: '👑', spec: 'नवाबी कबाब & मक्खन मलाई', main: 'नवाबी कबाब', mainIcon: '👑', mainModel: 'chole', snack: 'मक्खन मलाई', snackIcon: '🍦', snackModel: 'sweet_box', lm: 'dome', dx: 12, dy: -14 },
+    { id: 'varanasi', hi: 'वाराणसी', en: 'Varanasi', brand: 'काशी स्वाद', region: 'उत्तर प्रदेश · काशी', lat: 25.32, lon: 82.97, cost: 1900, passive: 118, tipMult: 1.88, speedMult: 1.32, ovenBonus: 0.22, patBonus: 1.28, color: '#ea580c', specIcon: '🪔', spec: 'बनारसी टमाटर चाट & कुल्हड़ लस्सी', main: 'टमाटर चाट', mainIcon: '🪔', mainModel: 'kachori', snack: 'कुल्हड़ लस्सी', snackIcon: '🥛', snackModel: 'lassi', lm: 'dome', dx: 24, dy: 14 },
+    { id: 'mumbai', hi: 'मुंबई', en: 'Mumbai', brand: 'बम्बई स्ट्रीट', region: 'महाराष्ट्र', lat: 19.08, lon: 72.88, cost: 2200, passive: 135, tipMult: 2.0, speedMult: 1.45, ovenBonus: 0.26, patBonus: 1.15, color: '#0284c7', specIcon: '🍔', spec: 'मुंबई वड़ा पाव & पाव भाजी रोल', main: 'वड़ा पाव', mainIcon: '🍔', mainModel: 'vadapav', snack: 'भाजी रोल', snackIcon: '🌯', snackModel: 'roll', lm: 'bluehaveli', dx: -30, dy: 4 },
+    { id: 'pune', hi: 'पुणे', en: 'Pune', brand: 'पुणेरी स्वाद', region: 'महाराष्ट्र', lat: 18.52, lon: 73.86, cost: 2300, passive: 140, tipMult: 2.02, speedMult: 1.38, ovenBonus: 0.24, patBonus: 1.2, color: '#dc2626', specIcon: '🔥', spec: 'मिसल पाव & मैंगो मस्तानी', main: 'मिसल पाव', mainIcon: '🔥', mainModel: 'chole', snack: 'मैंगो मस्तानी', snackIcon: '🥭', snackModel: 'lassi', lm: 'fort', dx: 28, dy: 12 },
+    { id: 'goa', hi: 'गोवा', en: 'Goa', brand: 'गोवा बीच', region: 'बीच पैराडाइज़', lat: 15.30, lon: 74.12, cost: 2500, passive: 155, tipMult: 2.15, speedMult: 1.35, ovenBonus: 0.25, patBonus: 1.3, color: '#14b8a6', specIcon: '🦐', spec: 'गोवा कोस्टल प्लेट & बिबिनका', main: 'कोस्टल प्लेट', mainIcon: '🦐', mainModel: 'seafood', snack: 'बिबिनका', snackIcon: '🍰', snackModel: 'kalakand', lm: 'lake', dx: -26, dy: 10 },
+    { id: 'hyderabad', hi: 'हैदराबाद', en: 'Hyderabad', brand: 'निज़ामी रसोई', region: 'तेलंगाना', lat: 17.39, lon: 78.49, cost: 2700, passive: 165, tipMult: 2.2, speedMult: 1.4, ovenBonus: 0.28, patBonus: 1.22, color: '#a855f7', specIcon: '🍚', spec: 'हैदराबादी बिरयानी & ईरानी चाय', main: 'दम बिरयानी', mainIcon: '🍚', mainModel: 'biryani', snack: 'ईरानी चाय', snackIcon: '☕', snackModel: 'lassi', lm: 'dome', dx: 28, dy: -6 },
+    { id: 'kolkata', hi: 'कोलकाता', en: 'Kolkata', brand: 'बंगाल मिष्टि', region: 'पश्चिम बंगाल', lat: 22.57, lon: 88.36, cost: 2900, passive: 178, tipMult: 2.25, speedMult: 1.42, ovenBonus: 0.28, patBonus: 1.22, color: '#eab308', specIcon: '⚪', spec: 'कोलकाता रसगुल्ला & काठी रोल', main: 'रसगुल्ला', mainIcon: '⚪', mainModel: 'rasgulla', snack: 'काठी रोल', snackIcon: '🌯', snackModel: 'roll', lm: 'train', dx: -10, dy: 16 },
+    { id: 'guwahati', hi: 'गुवाहाटी', en: 'Guwahati', brand: 'असम टी हाउस', region: 'असम · पूर्वोत्तर', lat: 26.14, lon: 91.74, cost: 3100, passive: 190, tipMult: 2.3, speedMult: 1.38, ovenBonus: 0.28, patBonus: 1.28, color: '#16a34a', specIcon: '🥟', spec: 'पहाड़ी मोमोज़ & असम ग्रीन टी', main: 'पहाड़ी मोमोज़', mainIcon: '🥟', mainModel: 'seafood', snack: 'असम ग्रीन टी', snackIcon: '🍵', snackModel: 'lassi', lm: 'safari', dx: 0, dy: -14 },
+    { id: 'bengaluru', hi: 'बेंगलुरु', en: 'Bengaluru', brand: 'बेंगलुरु कैफ़े', region: 'कर्नाटक · टेक सिटी', lat: 12.97, lon: 77.59, cost: 3300, passive: 210, tipMult: 2.4, speedMult: 1.48, ovenBonus: 0.3, patBonus: 1.22, color: '#4f46e5', specIcon: '🥞', spec: 'बेने मसाला डोसा & फ़िल्टर कॉफ़ी', main: 'बेने डोसा', mainIcon: '🥞', mainModel: 'dosa', snack: 'फ़िल्टर कॉफ़ी', snackIcon: '☕', snackModel: 'lassi', lm: 'kota', dx: -24, dy: -10 },
+    { id: 'chennai', hi: 'चेन्नई', en: 'Chennai', brand: 'मद्रास कैफ़े', region: 'तमिलनाडु', lat: 13.08, lon: 80.27, cost: 3500, passive: 225, tipMult: 2.45, speedMult: 1.44, ovenBonus: 0.32, patBonus: 1.26, color: '#db2777', specIcon: '🥞', spec: 'मसाला डोसा & मद्रास कॉफ़ी', main: 'मसाला डोसा', mainIcon: '🥞', mainModel: 'dosa', snack: 'मद्रास कॉफ़ी', snackIcon: '☕', snackModel: 'lassi', lm: 'chhatri', dx: 18, dy: 14 },
+    { id: 'kochi', hi: 'कोच्चि', en: 'Kochi', brand: 'मालाबार स्वाद', region: 'केरल', lat: 9.93, lon: 76.27, cost: 3800, passive: 250, tipMult: 2.6, speedMult: 1.42, ovenBonus: 0.34, patBonus: 1.32, color: '#059669', specIcon: '🥥', spec: 'मालाबार अप्पम & बनाना चिप्स', main: 'मालाबार अप्पम', mainIcon: '🥥', mainModel: 'dosa', snack: 'बनाना चिप्स', snackIcon: '🍌', snackModel: 'bhujia', lm: 'lake', dx: -24, dy: 14 }
+  ];
+
+  const ALL_CITIES = [...RJ_CITIES, ...IN_CITIES];
+  const getCity = id => ALL_CITIES.find(q => q.id === id) || RJ_CITIES[0];
+  const curCity = () => getCity(S.city);
+  const EXTRA_NAMES = ['हॉट डॉग', 'सैंडविच', 'पनीर टिक्का', 'समोसा', 'डोसा'];
+  const cityIcon = f => { const ct = curCity(); return f === 0 ? ct.mainIcon : f === 1 ? ct.snackIcon : ICON[f]; };
+  const cityItemName = f => { const ct = curCity(); return f === 0 ? ct.main : f === 1 ? ct.snack : (EXTRA_NAMES[f - 2] || ''); };
+  const rjUnlockedCount = () => RJ_CITIES.filter(q => S.unlockedCities[q.id]).length;
+  const totalBank = () => Object.values(S.cityBank || {}).reduce((a, b) => a + (b || 0), 0);
+
+  // Lock everything back for normal progression (one-time reset from temporary testing unlock-all mode)
+  if (S.testUnlockAll || !S.lockedProdV1) {
+    delete S.testUnlockAll;
+    S.lockedProdV1 = 1;
+    S.city = 'jaipur';
+    S.unlockedCities = { jaipur: 1 };
+    S.cityBank = {};
+    S.indiaUnlocked = 0;
+    Object.assign(S, {
+      money: 0, cap: 0, spd: 0, oven: 0, help: 0, served: 0, chef: 0, room: 0,
+      menu: 0, big: 0, drink: 0, auto: 0, front: 0, clean: 0, lounge: 0, wc: 0,
+      store: 0, snacks: 0, fridge: 0, party: 0, park: 0, counter: 0, wspd: 0,
+      dough: 4, doughUp: 0, drivethru: 0, dtw: 0, bestCombo: 0, lastTs: Date.now()
+    });
+    try { localStorage.pizzaEmpire2 = JSON.stringify(S); } catch (e) {}
+  }
+  // Enforce worker caps: 2 per job normally (max 3) & calmer staff speed even on existing saves
+  if (!S.workerCapV2) {
+    S.workerCapV2 = 1;
+    S.help = Math.min(S.help || 0, 2);
+    S.chef = Math.min(S.chef || 0, 2);
+    S.clean = Math.min(S.clean || 0, 2);
+    S.drink = Math.min(S.drink || 0, 2);
+    S.wspd = Math.min(S.wspd || 0, 2);
+  }
+  S.help = Math.min(S.help || 0, 3);
+  S.chef = Math.min(S.chef || 0, 3);
+  S.clean = Math.min(S.clean || 0, 3);
+  S.drink = Math.min(S.drink || 0, 2);
+
+  // Accurate real-world lat/lon polygon outlines (Rajasthan & India)
+  const RJ_POLY = [
+    [30.15,73.95],[29.95,74.75],[29.45,75.55],[29.10,75.70],[28.70,75.95],[28.18,76.22],
+    [27.95,76.82],[27.60,77.08],[27.45,77.38],[27.20,77.62],[26.90,78.22],[26.62,77.60],
+    [26.25,76.95],[25.92,76.78],[25.60,76.62],[25.40,77.15],[25.05,77.22],[24.80,76.90],
+    [24.55,76.98],[24.18,76.65],[23.85,76.10],[24.30,75.75],[24.65,75.40],[24.20,75.05],
+    [23.80,74.92],[23.10,74.45],[23.38,74.02],[23.82,73.60],[24.18,73.28],[24.45,72.72],
+    [24.65,71.75],[24.85,71.05],[25.55,70.35],[26.15,70.18],[26.75,69.52],[27.15,69.75],
+    [27.55,70.35],[27.95,71.25],[28.45,72.15],[28.95,72.65],[29.45,73.12],[29.92,73.48]
+  ];
+  const IN_POLY = [
+    [37.1,74.8],[36.6,76.2],[35.5,78.2],[34.5,79.2],[32.8,79.0],[31.2,78.9],[30.2,80.5],
+    [28.9,80.2],[27.8,82.0],[27.4,84.5],[26.6,87.9],[27.2,88.8],[26.7,89.8],[27.4,91.6],
+    [28.2,93.8],[29.2,96.0],[28.0,97.3],[26.8,96.0],[25.6,95.1],[24.4,94.3],[22.2,93.1],
+    [23.2,92.1],[24.4,91.3],[25.2,92.3],[25.3,89.8],[24.2,88.8],[22.2,89.0],[21.7,87.2],
+    [19.8,85.8],[17.7,83.3],[15.8,80.8],[13.1,80.3],[10.3,79.9],[8.1,77.55],[9.0,76.5],
+    [11.2,75.7],[13.0,74.8],[15.5,73.7],[19.0,72.8],[21.6,72.6],[20.7,70.9],[22.3,69.0],
+    [23.3,68.2],[24.6,70.0],[24.8,71.0],[26.8,69.5],[28.4,72.1],[30.1,73.9],[32.3,74.8],
+    [34.5,73.8],[36.0,73.9]
+  ];
+  const SL_POLY = [[9.8,80.1],[9.0,81.0],[7.5,81.8],[6.0,80.5],[6.8,79.8],[8.5,79.9]];
+  const rjProj = (lat, lon) => [56 + ((lon - 69.3) / 9.2) * 528, 492 - ((lat - 22.9) / 7.5) * 460];
+  const inProj = (lat, lon) => [58 + ((lon - 67.8) / 30.2) * 524, 502 - ((lat - 7.6) / 30.0) * 474];
+  const polyPts = (arr, projFn) => arr.map(([la, lo]) => projFn(la, lo).map(v => v.toFixed(1)).join(',')).join(' ');
+
+  let mapTab = 'rj', selectedCityId = S.city || 'jaipur', cityIncomeT = 0;
+
+  let started = false;
+  const P = { x: 200, y: 330, n: 0, dx: 0, dy: 0, d: 0, trash: 0, bag: 0, items: [] };
+  const OV = { x: -290, y: 40 }, CT = { x: 320, y: 240 }, CASH = { x: 500, y: 360 };
+  const DT = { x: 330, y: -155 }, DTCASH = { x: 430, y: -155 };
+  const SHELF = { x: -222, y: -175 };
+  const TABLES = [[-200, 850], [80, 850], [360, 850], [640, 850], [-80, 990], [470, 990]];
+  const SEATS = [[-30, -48], [30, -48], [-30, 48], [30, 48], [-62, 0], [62, 0]];
+  const BINS = [{ x: -60, y: 420, n: 0 }, { x: 560, y: 620, n: 0 }], DUMP = { x: -120, y: -175 };
+  const REST_CENTER = { x: -255, y: 428 };
+  const REST_BEDS = [
+    [-325, 386], [-255, 386], [-185, 386], // Waiters (max 3)
+    [-325, 470], [-255, 470],              // Cleaners (max 2-3 share beds cleanly)
+    [-185, 470]                            // Drive-Thru worker
+  ];
+  const WAKE_QUOTES = ['⚡ उठ गया मालिक!', '😅 जी भैया, काम पर!', '🫡 अभी लगा देता हूँ!', '💪 फ़ुल चार्ज!'];
+  const STN = [
+    { x: -290, y: 112 },
+    { x: 560, y: -190 }, { x: 660, y: -190 }, { x: 760, y: -190 },
+    { x: 880, y: -190 }, { x: 980, y: -190 }, { x: 1080, y: -190 }
+  ];
+  const ICON = ['🍕', '🍔', '🌭', '🥪', '🍢', '🔺', '🥞'];
+  const MENU = ['Classic', 'Special', 'Royal'];
+  const NEW = ['Drinks machine: extra coins per order', 'Delivery scooter: earns by itself', 'Garden seating: bigger tips'];
+
+  // Pads: [key, label, baseCost, x, y, maxLevel, colorHex]
+  const pads = [
+    ['cap', 'Strength shot', 60, -485, 535, 5, '#2d7ff9'],
+    ['spd', 'Speed shot', 80, -595, 535, 6, '#2d7ff9'],
+    ['oven', 'Modern oven', 100, -145, 55, 5, '#ff9d1c'],
+    ['doughUp', 'Pro dough', 90, -165, -72, 5, '#ff9d1c'],
+    ['help', 'Hire waiter', 250, 400, 640, 3, '#22b455'],
+    ['chef', 'Hire chef', 200, 600, 640, 3, '#22b455'],
+    ['room', 'Dining room', 300, 200, 750, 1, '#e2362a'],
+    ['menu', 'New recipe', 180, 80, 400, 2, '#ff9d1c'],
+    ['big', 'Expand shop', 500, 480, 750, 3, '#e2362a'],
+    ['drink', 'Drinks staff', 250, -110, 750, 2, '#2d7ff9'],
+    ['auto', 'Dough belt', 500, -145, 155, 1, '#ff9d1c'],
+    ['wspd', 'Staff speed', 150, -540, 650, 5, '#2d7ff9'],
+    ['front', 'Grow shop', 400, 200, 990, 99, '#e2362a'],
+    ['clean', 'Hire cleaner', 180, 340, 750, 3, '#22b455'],
+    ['counter', 'Big counter', 150, 220, 360, 1, '#ff9d1c'],
+    ['snacks', 'Special snack', 300, 620, 380, 1, '#e2362a'],
+    ['fridge', 'Cold drinks', 400, -110, 750, 1, '#2d7ff9'],
+    ['party', 'Party floor', 1500, 700, 420, 1, '#b840ff'],
+    ['park', 'Car parking', 800, 700, 880, 1, '#22b455'],
+    ['lounge', 'Sofa lounge', 500, 2300, 540, 1, '#e2362a'],
+    ['wc', 'Toilets', 700, 2700, 540, 1, '#2d7ff9'],
+    ['store', 'Storage room', 900, 2620, 820, 1, '#ff9d1c'],
+    // New App-Store Pizza Game pads!
+    ['drivethru', 'Drive-Thru', 150, 330, -55, 1, '#e2362a'],
+    ['dtw', 'DT Staff', 320, 430, -55, 1, '#22b455']
+  ];
+
+  const NEED = {
+    big: ['snacks', 'room', 'help', 'chef'],
+    drink: ['fridge'], clean: ['help'], wspd: ['help'], menu: ['counter'],
+    wc: ['lounge'], store: ['wc'], party: ['room'], park: ['room'],
+    fridge: ['counter'], snacks: ['counter'], front: ['room'],
+    dtw: ['drivethru']
+  };
+  const locked = k => (NEED[k] || []).some(n => !S[n]);
+  const price = p => Math.round(p[2] * Math.pow(1.9, S[p[0]]));
+  const ws = () => (0.68 + Math.min(S.wspd || 0, 5) * 0.08) * (rush > 0 ? 1.15 : 1);
+  const maxDough = () => 10 + (S.doughUp || 0) * 2;
+  const maxReady = () => 8 + (S.oven || 0) * 2;
+
+  let ready = 2, stock = [1, 0, 0, 0, 0, 0, 0], snack = [0, 0, 0, 0, 0, 0, 0];
+  let pile = 0, dtPile = 0, dtStock = 0;
+  let t = 0, bake = 0, move = 0, cust = [], coins = [], dtCoins = [], drag = null, keys = {};
+  const staff = [], cleaners = [], trash = [], trays = [], dtCars = [];
+  const diners = [], cops = [], D = [], DJ = [{ x: -1500, y: 240, n: 0 }], police2 = [];
+  let seq = 0, doughT = 0, doughUpT = 0, belt = 0, cans = 12, fridge = 24, truck = -1, snackT = 0;
+  let up = false, dancing = 0, beat = 0, step = 0, policeT = 0, cop = 30, dineT = 0;
+  let shut = 0, gateT = 0, bouncer = null, raid = null, raidT = 0, sip = 0;
+  let fac = false, dirty = 0, ship = 0, paid = {};
+  let dtSpawnT = 2, dtWorker = { x: 330, y: -80, n: 0, items: [] };
+  let combo = 0, comboT = 0, rushMeter = 0, rush = 0;
+  let dash = 0, cool = 0, chefT = 0, msgT = 0, shakeT = 0, open_ = '';
+  const popups = [], sparks = [];
+  const recentCustSigs = [];
+  const PUSH_QUOTES = ['अरे भाई रुक! बैठ गया!', 'ओहो! जबरदस्ती पिज़्ज़ा खिलाओगे?', 'ठीक है यार, खा लेता हूँ!', 'अरे धक्का मत दो, बैठ रहा हूँ!'];
+  function genCustomerLook(vip = false) {
+    const skins = ['#f4cfa8', '#e8b085', '#d69b6c', '#bf8154', '#94613f'];
+    const shirts = ['#e2362a', '#2d7ff9', '#22b455', '#ff7b1c', '#9b5cff', '#ff3d7f', '#19a7b8', '#e6a817', '#5e4b8b', '#1b2236', '#d81b77', '#0f8c66', '#d45a3b', '#3d5a80', '#8f2d56', '#33658a', '#f26419', '#4a7c59', '#6d597a', '#b56576', '#e07a5f', '#2a9d8f'];
+    const pants = ['#1f2937', '#2f3b59', '#3d2c22', '#475569', '#1e3a5f', '#4a2c2a', '#2b4a3e', '#52525b', '#f5efe6', '#3b3355'];
+    const hairs = ['#1b120c', '#3b2314', '#5a3418', '#8a5524', '#c9963c', '#2d2d35', '#707078', '#7d2922'];
+    const hatCols = ['#e2362a', '#2d7ff9', '#ffcb2e', '#22b455', '#ff6a00', '#9b5cff', '#1f2937', '#fffdf7', '#d81b77', '#0f8c66'];
+    let look, sig;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const outfit = Math.random() * 5 | 0;
+      const shirt = vip ? '#ffcb2e' : shirts[Math.random() * shirts.length | 0];
+      const hairStyle = Math.random() * 6 | 0;
+      const acc = vip ? 0 : (Math.random() * 11 | 0);
+      sig = `${outfit}-${shirt}-${hairStyle}-${acc}`;
+      look = {
+        skin: skins[Math.random() * skins.length | 0],
+        shirt,
+        pants: vip ? '#221b33' : pants[Math.random() * pants.length | 0],
+        hairCol: hairs[Math.random() * hairs.length | 0],
+        hairStyle,
+        outfit,
+        acc,
+        accCol: hatCols[Math.random() * hatCols.length | 0],
+        trimCol: hatCols[Math.random() * hatCols.length | 0],
+        scale: 0.96 + Math.random() * 0.16,
+        vip: !!vip
+      };
+      if (!recentCustSigs.includes(sig)) break;
+    }
+    recentCustSigs.push(sig);
+    if (recentCustSigs.length > 14) recentCustSigs.shift();
+    return look;
+  }
+
+  // ---------- Audio (Web Audio API, zero external files) ----------
+  let au = null, mute = false;
+  function unlockAudio() {
+    if (!au) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) au = new AC();
+    }
+    if (au && au.state === 'suspended') au.resume().catch(() => {});
+  }
+  function beep(f, dur = 0.16, vol = 0.08, type = 'triangle', slide = 0) {
+    if (mute || !au || au.state !== 'running') return;
+    try {
+      const o = au.createOscillator(), g = au.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, au.currentTime);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), au.currentTime + dur);
+      g.gain.setValueAtTime(vol, au.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, au.currentTime + dur);
+      o.connect(g).connect(au.destination);
+      o.start();
+      o.stop(au.currentTime + dur + 0.02);
+    } catch (e) {}
+  }
+  function coinChime(stepIdx = 0) { beep(660 + stepIdx * 65, 0.14, 0.07, 'sine', 120); }
+  function fanfare() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.22, 0.08, 'triangle'), i * 70));
+  }
+
+  function say(m) {
+    const e = $('msg');
+    e.textContent = m;
+    clearTimeout(msgT);
+    msgT = setTimeout(() => { e.textContent = ''; }, 3400);
+  }
+
+  function addPopup(text, x, y, h = 95, col = '#22b455', size = 18) {
+    popups.push({ text, x, y, h, col, size, life: 1.15, max: 1.15 });
+    if (popups.length > 26) popups.shift();
+  }
+  function burst(x, y, h = 50, col = '#ffd82e', count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 110;
+      sparks.push({ x, y, h, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, vh: 80 + Math.random() * 110, life: 0.65 + Math.random() * 0.35, col });
+    }
+    if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
+  }
+
+  // ---------- UI Wiring ----------
+  const _hudCache = {};
+  function setText(id, val) { if (_hudCache[id] !== val) { _hudCache[id] = val; $(id).textContent = val; } }
+  function refreshHudDOM() {
+    setText('coin-val', S.money.toLocaleString());
+    setText('served-val', S.served.toLocaleString());
+    const stars = Math.min(5, 1 + Math.floor(S.served / 15));
+    setText('star-val', '★ ' + stars + (combo > 1 ? ' · x' + combo : ''));
+    const pct = rush > 0 ? Math.round((rush / 15) * 100) : Math.round(rushMeter);
+    const pctStr = Math.min(100, Math.max(0, pct)) + '%';
+    if (_hudCache.rushW !== pctStr) { _hudCache.rushW = pctStr; $('rush-fill').style.width = pctStr; }
+    const active = rush > 0;
+    if (_hudCache.rushA !== active) { _hudCache.rushA = active; $('rush-wrap').classList.toggle('active', active); }
+    setText('rush-label', active
+      ? '🔥 RUSH HOUR ' + Math.ceil(rush) + 's · 1.5x!'
+      : 'Rush ' + Math.round(rushMeter) + '%');
+    const readyDash = cool <= 0;
+    const dw = (readyDash ? 100 : Math.max(0, Math.round((1 - cool / 12) * 100))) + '%';
+    if (_hudCache.dashW !== dw) { _hudCache.dashW = dw; $('dash-fill').style.width = dw; }
+    const dop = readyDash ? '1' : '0.82';
+    if (_hudCache.dashOp !== dop) { _hudCache.dashOp = dop; $('dash').style.opacity = dop; }
+    const cc = curCity();
+    setText('map-btn-city', cc.hi);
+    const bank = totalBank();
+    const showBadge = bank >= 20;
+    if (_hudCache.mapBadgeVis !== showBadge) { _hudCache.mapBadgeVis = showBadge; $('map-badge').hidden = !showBadge; }
+    if (showBadge) setText('map-badge', bank >= 1000 ? Math.floor(bank / 1000) + 'k' : String(bank));
+  }
+
+  function svgEl(tag, attrs = {}, parent = null) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function renderMapModal() {
+    const rjCnt = rjUnlockedCount();
+    const inUnlocked = !!S.indiaUnlocked || rjCnt >= RJ_CITIES.length;
+    if (rjCnt >= RJ_CITIES.length) S.indiaUnlocked = 1;
+    const inCnt = IN_CITIES.filter(q => S.unlockedCities[q.id]).length;
+    $('tab-rj').textContent = `🏰 राजस्थान (${rjCnt}/${RJ_CITIES.length})`;
+    $('tab-in').textContent = inUnlocked ? `🇮🇳 भारत (${inCnt}/${IN_CITIES.length})` : `🇮🇳 भारत 🔒 (${rjCnt}/${RJ_CITIES.length})`;
+    $('tab-rj').classList.toggle('active', mapTab === 'rj');
+    $('tab-in').classList.toggle('active', mapTab === 'in');
+    $('tab-in').classList.toggle('locked', !inUnlocked);
+
+    const bank = totalBank();
+    $('map-collect-all').hidden = bank <= 0;
+    $('map-collect-all').textContent = `🪙 जमा करें (+${bank.toLocaleString()})`;
+
+    $('map-title').textContent = mapTab === 'rj' ? '🗺️ राजस्थान पिज़्ज़ा साम्राज्य' : '🇮🇳 भारत पिज़्ज़ा साम्राज्य';
+    $('map-sub').textContent = mapTab === 'rj'
+      ? (inUnlocked ? 'पूरा राजस्थान जीत लिया! अब भारत मैप में फैलाएँ!' : `अभी ${curCity().hi} में · सभी ${RJ_CITIES.length} शहर खोलें और भारत मैप अनलॉक करें!`)
+      : `अभी ${curCity().hi} में · पूरे भारत में ${rjCnt + inCnt}/${ALL_CITIES.length} शॉप खुली हैं!`;
+
+    const svg = $('map-svg');
+    svg.textContent = '';
+    const isRJ = mapTab === 'rj';
+    const projFn = isRJ ? rjProj : inProj;
+    const list = isRJ ? RJ_CITIES : IN_CITIES;
+
+    // Terrain backdrop & subtle decorative details
+    if (isRJ) {
+      svgEl('polygon', { points: polyPts(RJ_POLY, rjProj), fill: '#ffe6ad', stroke: '#7a4b1f', 'stroke-width': 4, 'stroke-linejoin': 'round' }, svg);
+      // Thar desert sand dune wash (West Rajasthan)
+      svgEl('ellipse', { cx: 185, cy: 235, rx: 105, ry: 115, fill: '#f6c86e', opacity: 0.48 }, svg);
+      // Aravalli hills ridge line (SW to NE)
+      svgEl('path', { d: 'M 295 405 Q 355 305 440 185', stroke: '#b58d58', 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round', opacity: 0.35, 'stroke-dasharray': '10 8' }, svg);
+      // Chambal river subtle curve (SE)
+      svgEl('path', { d: 'M 425 365 Q 465 320 510 285', stroke: '#38a3d1', 'stroke-width': 4, fill: 'none', opacity: 0.55, 'stroke-linecap': 'round' }, svg);
+      // Region watermarks
+      for (const [tx, ty, txt] of [[155, 255, 'थार मरुस्थल'], [340, 295, 'अरावली'], [465, 360, 'हाड़ौती']]) {
+        const tm = svgEl('text', { x: tx, y: ty, 'text-anchor': 'middle', fill: 'rgba(110,70,25,0.28)', 'font-size': 15, 'font-weight': 800, 'font-family': 'Baloo 2, sans-serif' }, svg);
+        tm.textContent = txt;
+      }
+    } else {
+      svgEl('polygon', { points: polyPts(IN_POLY, inProj), fill: '#fff1c9', stroke: '#5d4020', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, svg);
+      svgEl('polygon', { points: polyPts(SL_POLY, inProj), fill: '#d6ead2', stroke: '#5d7a58', 'stroke-width': 2 }, svg);
+      // Highlight Rajasthan inside India!
+      svgEl('polygon', { points: polyPts(RJ_POLY, inProj), fill: '#ffcb2e', stroke: '#b87600', 'stroke-width': 2, opacity: 0.85 }, svg);
+      const rjT = svgEl('text', { x: 185, y: 215, 'text-anchor': 'middle', fill: '#7a4b00', 'font-size': 11, 'font-weight': 800, 'font-family': 'Baloo 2, sans-serif' }, svg);
+      rjT.textContent = 'राजस्थान ✓';
+    }
+
+    // Golden franchise network lines linking unlocked cities
+    const unlockedList = list.filter(q => S.unlockedCities[q.id]);
+    for (let i = 1; i < unlockedList.length; i++) {
+      const [x1, y1] = projFn(unlockedList[i - 1].lat, unlockedList[i - 1].lon);
+      const [x2, y2] = projFn(unlockedList[i].lat, unlockedList[i].lon);
+      svgEl('line', { x1, y1, x2, y2, stroke: '#1fa34c', 'stroke-width': 2.5, 'stroke-dasharray': '6 4', opacity: 0.65 }, svg);
+    }
+
+    // Compass rose
+    const cg = svgEl('g', { transform: 'translate(586, 56)' }, svg);
+    svgEl('circle', { r: 20, fill: '#fffdf7', stroke: '#241933', 'stroke-width': 2 }, cg);
+    const nt = svgEl('text', { y: -6, 'text-anchor': 'middle', fill: '#e2362a', 'font-size': 11, 'font-weight': 800 }, cg);
+    nt.textContent = 'N';
+    svgEl('polygon', { points: '0,-4 -5,8 0,4 5,8', fill: '#241933' }, cg);
+
+    // City Pins (accurate lat/lon dots + smart offset labels for clean mobile tapping)
+    for (const q of list) {
+      const [cx, cy] = projFn(q.lat, q.lon);
+      const unl = !!S.unlockedCities[q.id];
+      const act = S.city === q.id;
+      const sel = selectedCityId === q.id;
+      const pg = svgEl('g', { class: 'map-pin' }, svg);
+      pg.onclick = () => { selectedCityId = q.id; unlockAudio(); beep(540, 0.08, 0.04, 'sine'); renderMapModal(); };
+
+      if (sel) {
+        svgEl('circle', { cx, cy, r: 15, fill: 'none', stroke: '#e2362a', 'stroke-width': 3 }, pg);
+      }
+      svgEl('circle', { cx, cy, r: act ? 10 : unl ? 8.5 : 7.5, fill: act ? '#e2362a' : unl ? '#22b455' : q.color, stroke: '#fffdf7', 'stroke-width': 2.5 }, pg);
+      svgEl('circle', { cx, cy, r: 2.8, fill: '#fffdf7' }, pg);
+      // Generous invisible touch target
+      svgEl('circle', { cx, cy, r: 18, fill: 'transparent' }, pg);
+
+      const lx = cx + (q.dx || 0), ly = cy + (q.dy || -13);
+      if (Math.hypot(lx - cx, ly - cy) > 20) {
+        svgEl('line', { x1: cx, y1: cy, x2: lx, y2: ly + 3, stroke: '#241933', 'stroke-width': 1.2, opacity: 0.45 }, pg);
+      }
+      const lbl = svgEl('text', {
+        x: lx, y: ly, 'text-anchor': 'middle',
+        class: 'map-pin-label' + (act ? ' active' : unl ? ' unlocked' : '')
+      }, pg);
+      lbl.textContent = (act ? '📍 ' : unl ? '✓ ' : '') + q.hi;
+    }
+
+    // Selected City Detail Card
+    const scCity = getCity(selectedCityId);
+    const isUnl = !!S.unlockedCities[scCity.id];
+    const isCur = S.city === scCity.id;
+    const cBank = S.cityBank[scCity.id] || 0;
+    $('map-city-swatch').style.background = scCity.color;
+    $('map-city-title').textContent = `${scCity.hi} · ${scCity.en} (${scCity.region})`;
+    $('map-city-spec').textContent = `${scCity.specIcon} स्पेशल: ${scCity.spec}`;
+    $('map-city-perks').textContent = `टिप ×${scCity.tipMult.toFixed(2)} · भीड़ ×${scCity.speedMult.toFixed(2)} · पैसिव +${scCity.passive}/5s` + (cBank > 0 ? ` · 🪙${cBank} तैयार` : '');
+
+    const actBtn = $('map-action');
+    if (isCur) {
+      actBtn.className = 'current';
+      actBtn.textContent = 'अभी आप यहाँ हैं ✓';
+      actBtn.onclick = null;
+    } else if (isUnl) {
+      actBtn.className = '';
+      actBtn.textContent = `${scCity.hi} में जाएँ ▶`;
+      actBtn.onclick = () => { switchCity(scCity.id); };
+    } else {
+      actBtn.className = 'buy';
+      actBtn.textContent = `खोलें · 🪙 ${scCity.cost.toLocaleString()}`;
+      actBtn.onclick = () => { buyCity(scCity.id); };
+    }
+  }
+
+  function openMap() {
+    unlockAudio();
+    closePanel();
+    selectedCityId = S.city || 'jaipur';
+    if (IN_CITIES.some(q => q.id === selectedCityId) && S.indiaUnlocked) mapTab = 'in';
+    else mapTab = 'rj';
+    $('map-modal').hidden = false;
+    renderMapModal();
+  }
+  function closeMap() { $('map-modal').hidden = true; }
+
+  function collectCityBank() {
+    const bank = totalBank();
+    if (bank <= 0) return;
+    S.money += bank;
+    S.cityBank = {};
+    fanfare();
+    addPopup('+🪙' + bank + ' फ्रैंचाइज़ी!', P.x, P.y, 130, '#ffcb2e', 20);
+    burst(P.x, P.y, 65, '#ffd82e', 18);
+    say(`सभी शहरों की कमाई जमा: +🪙${bank}`);
+    renderMapModal();
+    refreshHudDOM();
+  }
+
+  function buyCity(id) {
+    const q = getCity(id);
+    if (S.unlockedCities[id]) return switchCity(id);
+    if (S.money < q.cost) return say(`🪙 ${q.cost - S.money} और कॉइन्स चाहिए!`);
+    S.money -= q.cost;
+    S.unlockedCities[id] = 1;
+    fanfare();
+    burst(P.x, P.y, 70, q.color, 24);
+    addPopup(`🎉 ${q.hi} खुल गया!`, P.x, P.y, 135, '#ffcb2e', 20);
+    // Check if ALL Rajasthan cities unlocked -> Unlock India Map!
+    if (!S.indiaUnlocked && rjUnlockedCount() >= RJ_CITIES.length) {
+      S.indiaUnlocked = 1;
+      mapTab = 'in';
+      selectedCityId = 'delhi';
+      setTimeout(() => {
+        fanfare();
+        say('🇮🇳 बधाई हो! राजस्थान पूरा! अब भारत मैप खुल गया है!');
+        addPopup('🇮🇳 INDIA UNLOCKED!', P.x, P.y, 150, '#ffcb2e', 24);
+      }, 450);
+    } else {
+      say(`बधाई! ${q.hi} में आपकी नई शॉप खुल गई!`);
+    }
+    switchCity(id, true);
+  }
+
+  function switchCity(id, keepOpen = false) {
+    const q = getCity(id);
+    if (!S.unlockedCities[id]) return;
+    S.city = id;
+    selectedCityId = id;
+    if (typeof applyCityTheme === 'function') applyCityTheme(id);
+    // Instant bonus refresh of passive coins from this city if ready
+    if (S.cityBank[id] > 0) {
+      const b = S.cityBank[id];
+      S.money += b;
+      S.cityBank[id] = 0;
+      addPopup(`+🪙${b} ${q.hi}!`, P.x, P.y, 125, '#22b455', 18);
+    }
+    if (!keepOpen) closeMap();
+    else renderMapModal();
+    say(`📍 अब आप ${q.hi} शॉप में हैं! स्पेशल: ${q.specIcon} ${q.spec}`);
+    refreshHudDOM();
+  }
+
+  function closePanel() {
+    open_ = '';
+    $('panel').hidden = true;
+  }
+
+  function menu(kind) {
+    unlockAudio();
+    const el = $('panel');
+    if (open_ === kind) { closePanel(); return; }
+    open_ = kind;
+    el.hidden = false;
+    $('panel-title').textContent = kind === 'boost' ? '⬆️ Power Boosts' : '🤵 Hire Staff';
+    const body = $('panel-body');
+    body.textContent = '';
+    const list = kind === 'boost'
+      ? [['spd', '🏃 My Speed'], ['cap', '📦 Carry More'], ['oven', '🔥 Modern Oven'], ['doughUp', '🥣 Dough Station'], ['drivethru', '🚗 Drive-Thru']]
+      : [['help', '🤵 Hire Waiter'], ['chef', '👨‍🍳 Hire Chef'], ['wspd', '⚡ Staff Speed'], ['clean', '🧹 Hire Cleaner'], ['dtw', '🚗 DT Staff']];
+    for (const [k, label] of list) {
+      const p = pads.find(q => q[0] === k);
+      if (!p) continue;
+      const b = document.createElement('button');
+      b.className = 'upg-btn';
+      const show = () => {
+        const isMax = S[k] >= (p[5] || 99);
+        const needLock = locked(k);
+        const cost = price(p) - (paid[k] || 0);
+        b.classList.toggle('maxed', isMax);
+        b.innerHTML = '';
+        const meta = document.createElement('span');
+        meta.className = 'upg-meta';
+        const nm = document.createElement('span');
+        nm.textContent = label;
+        const lv = document.createElement('span');
+        lv.className = 'upg-lvl';
+        lv.textContent = needLock ? 'Unlock prerequisite first' : (isMax ? 'Max Level' : 'Level ' + S[k] + '/' + (p[5] || 99));
+        meta.append(nm, lv);
+        const ct = document.createElement('span');
+        ct.className = 'upg-cost';
+        ct.textContent = isMax ? 'MAX' : (needLock ? '🔒' : '🪙 ' + cost);
+        b.append(meta, ct);
+      };
+      b.onclick = () => {
+        if (S[k] >= (p[5] || 99)) return;
+        if (locked(k)) return say('Unlock ' + NEED[k].join(', ') + ' first');
+        const cost = price(p) - (paid[k] || 0);
+        if (S.money < cost) return say('Not enough coins');
+        S.money -= cost;
+        paid[k] = 0;
+        S[k]++;
+        fanfare();
+        addPopup(label + ' ↑', P.x, P.y, 120, '#ffcb2e', 17);
+        burst(P.x, P.y, 60, '#ffd82e', 16);
+        show();
+        refreshHudDOM();
+      };
+      show();
+      body.appendChild(b);
+    }
+  }
+
+  $('panel-close').onclick = closePanel;
+  $('boost').onclick = () => menu('boost');
+  $('hire').onclick = () => menu('hire');
+  $('map-btn').onclick = openMap;
+  $('map-close').onclick = closeMap;
+  $('map-collect-all').onclick = collectCityBank;
+  $('tab-rj').onclick = () => { unlockAudio(); mapTab = 'rj'; selectedCityId = RJ_CITIES.some(q => q.id === selectedCityId) ? selectedCityId : S.city; renderMapModal(); };
+  $('tab-in').onclick = () => {
+    unlockAudio();
+    if (!S.indiaUnlocked && rjUnlockedCount() < RJ_CITIES.length) {
+      return say(`पहले राजस्थान के सभी ${RJ_CITIES.length} शहर खोलें (${rjUnlockedCount()}/${RJ_CITIES.length})!`);
+    }
+    mapTab = 'in';
+    selectedCityId = IN_CITIES.some(q => q.id === selectedCityId) ? selectedCityId : 'delhi';
+    renderMapModal();
+  };
+  $('dance').onclick = () => { unlockAudio(); dancing = 6; beep(660, 0.25, 0.1, 'triangle', 120); addPopup('💃 Dance!', P.x, P.y, 120, '#ff3d7f'); };
+  $('beer').onclick = () => { unlockAudio(); if (S.money < 10) return say('Beer costs 10 coins'); S.money -= 10; sip = 5; beep(400); addPopup('🍺 Cheers!', P.x, P.y, 120, '#ffae00'); };
+  $('dash').onclick = () => {
+    unlockAudio();
+    if (cool > 0) return say('Dash recharging (' + Math.ceil(cool) + 's)');
+    dash = 3.2; cool = 12;
+    beep(500, 0.22, 0.09, 'sawtooth', 320);
+    burst(P.x, P.y, 20, '#7fe7ff', 10);
+    addPopup('⚡ SPEED!', P.x, P.y, 115, '#2d7ff9', 16);
+  };
+  $('gift').onclick = () => {
+    unlockAudio();
+    const d = new Date().toDateString();
+    if (S.day === d) return say('Come back tomorrow for another gift!');
+    S.day = d; S.money += 100; fanfare();
+    burst(P.x, P.y, 60, '#ffcb2e', 20);
+    addPopup('+100 Daily!', P.x, P.y, 125, '#22b455', 20);
+    say('Daily reward: +100 coins!');
+  };
+  $('goal').onclick = () => {
+    unlockAudio();
+    say(
+      `Mission: serve ${(S.goal + 1) * 5} (${S.served} so far) · Bonus ${(S.goal + 1) * 50}\n` +
+      `${S.served >= 1 ? '✅' : '⬜'} First sale   ${S.help + S.chef ? '✅' : '⬜'} First hire\n` +
+      `${S.drivethru ? '✅' : '⬜'} Drive-Thru   ${S.room ? '✅' : '⬜'} Dining room\n` +
+      `${S.served >= 50 ? '✅' : '⬜'} 50 served   Best Combo: x${S.bestCombo || 0}`
+    );
+  };
+  $('snd').onclick = e => {
+    unlockAudio();
+    mute = !mute;
+    e.currentTarget.textContent = mute ? '🔇' : '🔊';
+  };
+  $('fs').onclick = () => {
+    unlockAudio();
+    const el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fn) Promise.resolve(fn.call(el)).catch(() => {});
+      else say('Add to Home Screen for full screen on this phone');
+    } else {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) Promise.resolve(ex.call(document)).catch(() => {});
+    }
+  };
+
+  $('play-btn').onclick = () => {
+    unlockAudio();
+    started = true;
+    $('start-screen').hidden = true;
+    fanfare();
+    // Request fullscreen gracefully on touch phones when user taps PLAY
+    if (window.matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    // Check offline idle earnings bonus
+    if (S.lastTs && (S.help > 0 || S.chef > 0 || S.dtw > 0)) {
+      const sec = Math.min(3600, Math.floor((Date.now() - S.lastTs) / 1000));
+      if (sec >= 60) {
+        const earn = Math.min(500, Math.floor((sec / 60) * (S.help * 6 + S.chef * 4 + S.dtw * 8)));
+        if (earn > 0) {
+          S.money += earn;
+          say(`Welcome back! Staff earned +🪙${earn}`);
+          addPopup('+🪙' + earn + ' Idle!', P.x, P.y, 130, '#ffcb2e', 20);
+        }
+      }
+    }
+  };
+
+  // ---------- Helpers ----------
+  const near = (a, x, y, r = 55) => Math.hypot(a.x - x, a.y - y) < r;
+  function walk(a, x, y, v, dt) {
+    const d = Math.hypot(x - a.x, y - a.y);
+    if (d <= v * dt) { a.x = x; a.y = y; return true; }
+    a.x += (x - a.x) / d * v * dt;
+    a.y += (y - a.y) / d * v * dt;
+    return false;
+  }
+
+  function litter() {
+    if (trash.length >= 30) return;
+    if (S.room) {
+      const tb = TABLES[Math.random() * TABLES.length | 0];
+      trash.push({ x: tb[0] + (Math.random() < 0.5 ? -95 : 95), y: tb[1] });
+    } else {
+      trash.push({ x: 40 + Math.random() * 420, y: 390 + Math.random() * 180 });
+    }
+  }
+
+  function guest() {
+    if (!S.party || DJ.length > 24) return;
+    const i = DJ.length - 1;
+    const hx = -1900 + ((i / 2 | 0) % 6) * 170;
+    const hy = 420 + ((i / 12) | 0) * 220;
+    DJ.push({ x: hx, y: hy, hx, hy, n: 0 });
+  }
+
+  function solid(px, py) {
+    const b = [
+      ...(S.lounge ? [[2230, 280, 75, 25], [2175, 400, 25, 60], [2270, 380, 30, 30]] : []),
+      ...(S.wc ? [[2660, 300, 22, 28], [2780, 300, 22, 28], [2720, 310, 5, 75]] : []),
+      ...(S.store ? [[2830, 750, 18, 100]] : []),
+      [OV.x, OV.y - 12, 56, 36], [CT.x, CT.y, 150, 30], [CASH.x, CASH.y, 30, 21],
+      [SHELF.x, SHELF.y, 24, 42], [-60, 420, 14, 14], [560, 620, 14, 14],
+      [DUMP.x, DUMP.y, 42, 28],
+      [-365, 860, 25, 45], [-325, 700, 75, 5], [-325, 1020, 75, 5], [180, 130, 120, 4],
+      [720, 357, 35, 68], [-1690, 567, 35, 68], [-1500, 300, 55, 18], [-1600, 300, 20, 15], [-1400, 300, 20, 15]
+    ];
+    if (S.drivethru) b.push([DT.x, DT.y - 24, 55, 22]);
+    for (let i = 1; i < 4; i++) b.push([STN[i].x, STN[i].y, 42, 25], [STN[i].x, 30, 19, 195]);
+    b.push([638, 240, 158, 46]);
+    if (S.auto) b.push([OV.x, -110, 20, 122]);
+    for (const [x, y] of [[-370, 1030], [770, 1030], [770, 330], [-370, 150]]) b.push([x, y, 16, 16]);
+    if (S.room) for (const [x, y] of TABLES) b.push([x, y, 52, 36]);
+    if (S.big > 0) b.push([950, 140, 35, 25]);
+    if (S.big > 1) b.push([1250, 490, 55, 25]);
+    if (S.big > 2) for (const y of [340, 580, 820]) b.push([1550, y, 28, 28], [1640, y, 14, 14]);
+    for (const o of [...cust, ...D, ...DJ, ...staff.slice(0, S.help)]) b.push([o.x, o.y, 8, 8]);
+
+    // Structural perimeter walls (always active; doorways stay wide open so player can walk outside!)
+    const walls = [];
+    if (!fac && !up) {
+      const ewx = 806 + S.big * 300;
+      walls.push(
+        // North wall split around Front Entrance doorway (x: -20..100)
+        [-213, -247, 193, 8],
+        [453, -247, 353, 8],
+        // West wall split around Boost Lab doorway (y: 525..665)
+        [-406, 140, 8, 385],
+        [-406, 865, 8, 200],
+        // East wall split around Exit doorway (y: 660..780)
+        [ewx, 206, 8, 453],
+        [ewx, 920, 8, 140],
+        // Outdoor Boost Lab Annex desk & perimeter
+        [-670, 635, 24, 16], [-668, 590, 10, 10],
+        [-560, 480, 158, 6], [-560, 710, 158, 6], [-715, 595, 6, 118],
+        // Outdoor City Landmark Pedestal
+        [-195, -318, 40, 30]
+      );
+      if (shut > 0) walls.push([40, -247, 60, 8]);
+    }
+
+    const pushOut = (x, y, w, h) => {
+      const dx = P.x - x, dy = P.y - y;
+      const ox = w + 14 - Math.abs(dx), oy = h + 14 - Math.abs(dy);
+      if (ox > 0 && oy > 0 && !(Math.abs(px - x) < w + 13 && Math.abs(py - y) < h + 13)) {
+        if (ox < oy) P.x += dx < 0 ? -ox : ox;
+        else P.y += dy < 0 ? -oy : oy;
+      }
+    };
+    for (const [x, y, w, h] of b) {
+      if ((!S.snacks && x >= 470 && y <= 250) || (!S.fridge && x < -300 && y >= 690) || (!S.party && x === 720 && y === 357)) continue;
+      pushOut(x, y, w, h);
+    }
+    for (const [x, y, w, h] of walls) pushOut(x, y, w, h);
+  }
+
+  function registerServeCombo(x, y, bonus = 0) {
+    combo = comboT > 0 ? Math.min(12, combo + 1) : 1;
+    comboT = 9;
+    if (combo > (S.bestCombo || 0)) S.bestCombo = combo;
+    if (rush <= 0) {
+      rushMeter = Math.min(100, rushMeter + 18);
+      if (rushMeter >= 100) {
+        rush = 15;
+        rushMeter = 0;
+        shakeT = 0.35;
+        fanfare();
+        say('🔥 RUSH HOUR! Faster Oven & 1.5x Tips!');
+        addPopup('🔥 RUSH HOUR!', x, y, 145, '#ff4d1a', 22);
+        burst(x, y, 80, '#ffd82e', 24);
+      }
+    }
+    if (combo >= 3) addPopup('COMBO x' + combo + '!', x, y, 128, '#ff9d1c', 16);
+    return bonus;
+  }
+
+  function carry(a, cap, dt) {
+    a.items = a.items || [];
+    a.cool = (a.cool || 0) - dt;
+    if (a.cool > 0) return;
+    const i = near(a, STN[0].x, STN[0].y) ? 0 : -1;
+    if (i >= 0 && (i ? snack[i] : ready) && a.items.length < cap) {
+      if (i) snack[i]--; else ready--;
+      a.items.push(i);
+      a.cool = 0.16;
+      if (a === P) beep(520 + a.items.length * 40, 0.09, 0.05, 'sine');
+    } else if (near(a, CT.x - 10, CT.y + 50) && a.items.length) {
+      stock[a.items.pop()]++;
+      a.cool = 0.12;
+      beep(420, 0.1, 0.05, 'triangle');
+    } else if (S.drivethru && a.items.length && near(a, DT.x, DT.y + 35, 62) && dtStock < 6) {
+      const idx = a.items.indexOf(0);
+      if (idx >= 0) {
+        a.items.splice(idx, 1);
+        dtStock++;
+        a.cool = 0.14;
+        beep(580, 0.1, 0.05, 'sine');
+        if (a === P) addPopup('📦 Packed!', DT.x, DT.y, 85, '#2d7ff9', 14);
+      }
+    }
+    a.n = a.items.length;
+    if (a === P) {
+      const dCap = 6 + (S.doughUp || 0) * 2;
+      if (near(a, SHELF.x, SHELF.y + 34, 62) && (a.d || 0) < dCap) {
+        a.d = (a.d || 0) + 1; a.cool = Math.max(0.08, 0.2 - (S.doughUp || 0) * 0.02); beep(320, 0.08, 0.05);
+      } else if (near(a, OV.x, OV.y + 52, 62) && a.d && S.dough < maxDough()) {
+        a.d--; S.dough++; a.cool = 0.14; beep(460, 0.08, 0.05);
+      }
+    }
+  }
+
+  // ---------- Game Update ----------
+  function update(dt) {
+    t += dt;
+    shakeT = Math.max(0, shakeT - dt);
+    if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
+    if (rush > 0) rush = Math.max(0, rush - dt);
+
+    // Popups & sparks
+    for (let i = popups.length; i--;) {
+      const p = popups[i];
+      p.life -= dt;
+      p.h += dt * 44;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+    for (let i = sparks.length; i--;) {
+      const s = sparks[i];
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.h += s.vh * dt;
+      s.vh -= 340 * dt;
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+
+    if (!started) {
+      // Gentle living background animation on title screen
+      bake += dt;
+      if (bake > 1.8) { bake = 0; if (ready < 5 && S.dough > 0) ready++; }
+      return;
+    }
+
+    let dx = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
+    let dy = (keys.ArrowDown || keys.s || keys.S ? 1 : 0) - (keys.ArrowUp || keys.w || keys.W ? 1 : 0);
+    if (drag) { dx = (drag.x - drag.sx) / 38; dy = (drag.y - drag.sy) / 38; }
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    move = m > 0.1;
+
+    dash -= dt; cool -= dt;
+    const v = (185 + S.spd * 26) * (dash > 0 ? 1.6 : 1) * (rush > 0 ? 1.25 : 1);
+    if (S.big > 1 && (ship += dt) > 8) { ship = 0; pile += 40; addPopup('+🪙40 Scooter!', CASH.x, CASH.y, 100, '#22b455', 15); }
+    if (S.chef) { chefT += dt; if (chefT > 3.6 / Math.min(S.chef, 3) / ws()) { chefT = 0; if (S.dough < maxDough()) S.dough++; } }
+    if (S.doughUp > 0) {
+      doughUpT += dt;
+      if (doughUpT > Math.max(1.1, 4.2 - S.doughUp * 0.6)) {
+        doughUpT = 0;
+        if (S.dough < maxDough()) S.dough++;
+      }
+    }
+
+    const bx = P.x, by = P.y;
+    if (fac) {
+      P.x = Math.max(2150, Math.min(2850, P.x + dx * v * dt));
+      P.y = Math.max(230, Math.min(880, P.y + dy * v * dt));
+    } else if (up) {
+      P.x = Math.max(-2100, Math.min(-900, P.x + dx * v * dt));
+      P.y = Math.max(170, Math.min(880, P.y + dy * v * dt));
+    } else {
+      // Free indoor + outdoor roaming! Walls/doorways are enforced cleanly in solid()
+      let nx = P.x + dx * v * dt;
+      let ny = P.y + dy * v * dt;
+      P.x = Math.max(-880, Math.min(1260 + S.big * 300, nx));
+      P.y = Math.max(-520, Math.min(1240 + S.front * 300, ny));
+    }
+    solid(bx, by);
+
+    if (!fac && !up && near(P, -365, 260, 38)) { fac = true; P.x = 2250; P.y = 780; beep(880); }
+    else if (fac && near(P, 2170, 860, 42)) { fac = false; P.x = -290; P.y = 270; beep(440); }
+
+    if (S.wc) {
+      dirty += dt;
+      if (dirty > 30 && near(P, 2720, 330, 110)) {
+        dirty = 0; S.money += 40; beep(900);
+        addPopup('+🪙40 Clean!', 2720, 330, 110, '#22b455');
+        say('Toilets cleaned: +40 coins');
+      }
+    }
+    if (S.store && near(P, 2720, 750, 80) && S.dough < maxDough()) {
+      S.dough = maxDough(); beep(500);
+      addPopup('Dough Full!', 2720, 750, 120, '#ff9d1c');
+      say('Dough restocked from storage');
+    }
+    if (S.party && !up && near(P, 720, 450, 45)) { up = true; P.x = -1500; P.y = 600; say('Party floor! Tap Dance'); beep(880); }
+    else if (up && near(P, -1690, 660, 45)) { up = false; P.x = 720; P.y = 540; beep(440); }
+
+    $('dance').hidden = !up;
+    $('beer').hidden = !up;
+    dancing -= dt;
+    if (up && (beat += dt) > 0.23) {
+      beat = 0;
+      const n = step++ % 8;
+      beep(n % 2 ? [392, 440, 523, 587][(step / 2 | 0) % 4] : n % 4 ? 180 : 65, 0.14, 0.05);
+    }
+
+    snackT += dt;
+    if (snackT > 2.4) {
+      snackT = 0;
+      if (S.snacks) for (let i = 1; i < 4 + S.big; i++) if (snack[i] < 5) snack[i]++;
+    }
+    while (S.fridge && D.length < 1 + S.drink) D.push({ x: -300, y: 860, n: 0 });
+    if (S.auto && (doughT += dt) > 1.1) { doughT = 0; if (S.dough < maxDough()) S.dough++; }
+    if ((belt += dt) > 1.4) {
+      belt = 0;
+      if (S.snacks) for (let f = 1; f < 4 + S.big; f++) {
+        if (snack[f] && stock[f] + trays.filter(o => o.f === f).length < 3) {
+          snack[f]--; trays.push({ f, p: 0 });
+        }
+      }
+    }
+    for (let i = trays.length; i--;) {
+      const o = trays[i];
+      if ((o.p += dt / 4.2) >= 1) { stock[o.f]++; trays.splice(i, 1); }
+    }
+
+    // Trash & bins (Rewards for EVERYONE: Player + Cleaners!)
+    for (let i = trash.length; i--;) {
+      if ((P.trash || 0) < 5 && near(P, trash[i].x, trash[i].y, 38)) {
+        trash.splice(i, 1); P.trash = (P.trash || 0) + 1; beep(350);
+      }
+    }
+    for (const b of BINS) {
+      if (near(P, b.x, b.y, 50)) {
+        const k = Math.min(P.trash || 0, 10 - b.n);
+        if (k) {
+          const rw = k * 10;
+          b.n += k; P.trash -= k; S.money += rw;
+          beep(640, 0.14, 0.07, 'sine', 160);
+          addPopup('+🪙' + rw + ' Clean!', b.x, b.y, 98, '#22b455', 16);
+          burst(b.x, b.y, 48, '#57ea7f', 8);
+        } else if (b.n >= 10 && !P.bag) {
+          P.bag = 1; b.n = 0;
+          say('Take the bag to the dumpster for +60!');
+        }
+      }
+    }
+    if (P.bag && near(P, DUMP.x, DUMP.y, 72)) {
+      P.bag = 0; S.money += 60; fanfare();
+      addPopup('+🪙60 Clean!', DUMP.x, DUMP.y, 110, '#22b455', 19);
+      burst(DUMP.x, DUMP.y, 55, '#57ea7f', 14);
+      say('Garbage disposed: +60 coins!');
+    }
+    const wakeIfNear = w => {
+      if (w.wakeT > 0) w.wakeT -= dt;
+      if ((w.sleeping || w.goingRest) && near(P, w.x, w.y, 76)) {
+        const wasAsleep = !!w.sleeping;
+        w.sleeping = false; w.goingRest = false; w.wakeT = 16;
+        if (wasAsleep) {
+          beep(680, 0.14, 0.06, 'triangle', 200);
+          burst(w.x, w.y, 48, '#ffd82e', 10);
+          addPopup(WAKE_QUOTES[Math.random() * WAKE_QUOTES.length | 0], w.x, w.y, 112, '#22b455', 14);
+          say('वर्कर जाग गया! वापस काम पर लगा!');
+        }
+      }
+    };
+
+    const maxClean = Math.min(S.clean || 0, 3);
+    while (cleaners.length < maxClean) cleaners.push({ x: -160, y: 500, n: 0, c: 0, wakeT: 6 });
+    if (cleaners.length > maxClean) cleaners.length = maxClean;
+    cleaners.forEach((w, i) => {
+      wakeIfNear(w);
+      if (w.sleeping) return;
+      const bed = REST_BEDS[3 + (i % 3)];
+      const needRest = w.c === 0 && trash.length === 0 && (w.wakeT || 0) <= 0;
+      if (needRest || w.goingRest) {
+        if (!needRest && w.c > 0) w.goingRest = false;
+        else {
+          w.goingRest = true;
+          if (walk(w, bed[0], bed[1], 56 * ws(), dt)) { w.sleeping = true; w.goingRest = false; }
+          return;
+        }
+      }
+      const b = BINS[i % 2];
+      if (w.c < 3 && trash.length > i) {
+        const q = trash[i];
+        if (walk(w, q.x, q.y, 60 * ws(), dt)) { trash.splice(i, 1); w.c++; }
+      } else if (w.c && walk(w, b.x, b.y, 60 * ws(), dt)) {
+        let emptied = 0;
+        if (b.n >= 10) { b.n = 0; emptied = 25; }
+        const added = w.c;
+        b.n = Math.min(10, b.n + added);
+        w.c = 0;
+        const bonus = added * 8 + emptied;
+        S.money += bonus;
+        coinChime(1);
+        burst(b.x, b.y, 48, '#57ea7f', 9);
+        addPopup(emptied ? '+🪙' + bonus + ' Bin Clear!' : '+🪙' + bonus + ' Clean Bonus!', b.x, b.y, 102, '#22b455', 15);
+      }
+    });
+
+    if (DJ.length > 1 && (policeT += dt) > 6) { policeT = 0; pile += 6; }
+    if (S.room && (dineT += dt) > 9 && diners.length < 3) {
+      dineT = 0;
+      const tb = TABLES[Math.random() * TABLES.length | 0];
+      diners.push({ x: tb[0] - 62, y: tb[1], n: 0, f: Math.random() * (S.snacks ? 4 + S.big : 1) | 0, pat: 40 });
+    }
+    for (let i = diners.length; i--;) {
+      const d = diners[i];
+      d.pat -= dt;
+      const who = [P, ...staff.slice(0, S.help)].find(w => w.n && near(w, d.x, d.y, 82));
+      if (who) {
+        who.items.pop(); who.n = who.items.length;
+        const pay = Math.round(10 * (rush > 0 ? 1.5 : 1));
+        pile += pay;
+        diners.splice(i, 1);
+        guest(); litter(); beep(800);
+        registerServeCombo(d.x, d.y);
+        addPopup('+🪙' + pay, d.x, d.y, 105, '#22b455');
+        burst(d.x, d.y, 50, '#ffd82e', 8);
+      } else if (d.pat <= 0) diners.splice(i, 1);
+    }
+
+    // Crowd Police & Gate Shut & Extra-Worker Bouncer & Party Raid (all original Hindi drama kept!)
+    cop -= dt;
+    if (!cops.length && cop < 0 && cust.filter(k => !k.done).length >= 11) {
+      cops.push({ x: 0, y: -320, n: 0, t: 0 }, { x: 90, y: -320, n: 0, t: 0 });
+      say('🚓 भीड़ ज़्यादा है, पुलिस आ गई!');
+    }
+    for (let i = cops.length; i--;) {
+      const c2 = cops[i];
+      if (walk(c2, 20 + i * 90, 90, 220, dt)) {
+        c2.t += dt;
+        cust.filter(k => !k.done).slice(6).forEach(k => { k.done = k.angry = true; k.eat = 0; k.say = '😱 भागो!'; });
+      }
+      if (c2.t > 4) { cops.splice(i, 1); cop = 60; }
+    }
+    shut -= dt; gateT -= dt;
+    if (shut <= 0 && gateT <= 0 && cust.filter(k => !k.done).length > 10) {
+      shut = 20; gateT = 50; say('🚪 Shop full: gate closed');
+    }
+    if (!bouncer && S.help > 5) {
+      bouncer = { x: 40, y: -300, n: 0, step: 0 };
+      police2.push(bouncer);
+      say('👮 ज़्यादा वर्कर! पुलिस आ गई');
+    }
+    if (bouncer) {
+      const w = staff[S.help - 1];
+      if (!bouncer.step) { if (w && walk(bouncer, w.x, w.y, 320, dt)) bouncer.step = 1; }
+      else {
+        if (w) { w.x = bouncer.x + 22; w.y = bouncer.y; }
+        if (walk(bouncer, 850 + S.big * 300, 720, 200, dt)) {
+          S.help--; staff.length = Math.min(staff.length, S.help);
+          police2.splice(police2.indexOf(bouncer), 1); bouncer = null;
+        }
+      }
+    }
+    if (S.party) {
+      if (DJ.length < 9) guest();
+      if (up && !raid && (raidT += dt) > 40 && DJ.length > 4) {
+        raidT = 0; raid = { x: -900, y: 500, n: 0, hit: 0 };
+        police2.push(raid); say('🚨 पुलिस रेड!');
+      }
+    }
+    if (raid) {
+      const v2 = DJ[DJ.length - 1];
+      if (raid.hit < 6 && DJ.length > 1) {
+        if (walk(raid, v2.x + 25, v2.y, 260, dt) && (raid.t = (raid.t || 0) + dt) > 0.8) {
+          raid.t = 0; raid.hit++; DJ.pop(); beep(120);
+        }
+      } else if (walk(raid, -900, 500, 260, dt)) {
+        police2.splice(police2.indexOf(raid), 1); raid = null;
+      }
+    }
+
+    sip -= dt;
+    for (const w of D) {
+      if (!w.n) {
+        if (walk(w, -300, 860, 200 * ws(), dt) && fridge && cans < 12) { w.n = Math.min(4, fridge); fridge -= w.n; }
+      } else if (walk(w, 470, 300, 200 * ws(), dt)) { cans += w.n; w.n = 0; }
+    }
+    if (S.fridge && truck < 0 && fridge < 9) truck = 0;
+    if (truck >= 0) {
+      const b = truck; truck += dt;
+      if (b < 4 && truck >= 4) { fridge = 24; say('🚚 Truck refilled the fridge!'); }
+      if (truck > 7) truck = -1;
+    }
+
+    // Passive Franchise Income from all unlocked cities (every 5s!)
+    cityIncomeT += dt;
+    if (cityIncomeT >= 5) {
+      cityIncomeT = 0;
+      for (const q of ALL_CITIES) {
+        if (S.unlockedCities[q.id] && q.id !== S.city) {
+          const capBank = q.passive * 40;
+          S.cityBank[q.id] = Math.min(capBank, (S.cityBank[q.id] || 0) + q.passive);
+        }
+      }
+    }
+
+    // Oven Baking (faster & bigger capacity with Modern Oven upgrades, City Perk & Rush Hour!)
+    bake += dt;
+    const city = curCity();
+    const bakeTime = Math.max(0.3, (1.65 - S.oven * 0.25 - (city.ovenBonus || 0)) / (rush > 0 ? 1.45 : 1));
+    if (bake > bakeTime) {
+      bake = 0;
+      if (ready < maxReady() && S.dough > 0) { ready++; S.dough--; }
+    }
+
+    carry(P, 4 + S.cap * 2, dt);
+
+    // Waiters (max 3; go sleep in Relief Area when stock is full until player wakes them!)
+    const maxHelp = Math.min(S.help || 0, 3);
+    while (staff.length < maxHelp) staff.push({ x: 80, y: 300, n: 0, items: [], wakeT: 6 });
+    if (staff.length > maxHelp) staff.length = maxHelp;
+    staff.slice(0, maxHelp).forEach((w, i) => {
+      wakeIfNear(w);
+      if (w.sleeping) return;
+      const bed = REST_BEDS[i % 3];
+      const stockFull = stock[0] >= 4;
+      const needRest = w.n === 0 && (stockFull || (ready === 0 && !diners.length)) && (w.wakeT || 0) <= 0;
+      if (needRest || w.goingRest) {
+        if (!stockFull && ready > 0 && w.wakeT > 0) w.goingRest = false;
+        else {
+          w.goingRest = true;
+          if (walk(w, bed[0], bed[1], 52 * ws(), dt)) { w.sleeping = true; w.goingRest = false; }
+          return;
+        }
+      }
+      const off = (i % 3) * 20 - 20;
+      const cap = 2 + Math.min(maxHelp, 2);
+      const go = w.n && (w.n >= cap || !ready);
+      const d = !i && w.n && diners[0];
+      walk(w, d ? d.x : go ? CT.x - 40 + off : STN[0].x + off, d ? d.y : go ? CT.y + 48 : STN[0].y, (52 + i * 3) * ws(), dt);
+      carry(w, cap, dt);
+    });
+
+    // Drive-Thru Staff Worker (sleeps in Relief Area when DT stock is full until player wakes them!)
+    if (S.drivethru && S.dtw) {
+      wakeIfNear(dtWorker);
+      if (!dtWorker.sleeping) {
+        const bed = REST_BEDS[5];
+        const needRest = dtWorker.n === 0 && (dtStock >= 4 || ready === 0) && (dtWorker.wakeT || 0) <= 0;
+        if (needRest || dtWorker.goingRest) {
+          dtWorker.goingRest = true;
+          if (walk(dtWorker, bed[0], bed[1], 56 * ws(), dt)) { dtWorker.sleeping = true; dtWorker.goingRest = false; }
+        } else {
+          const cap = 3;
+          const go = dtWorker.n && (dtWorker.n >= cap || !ready || dtStock >= 4);
+          walk(dtWorker, go ? DT.x : STN[0].x + 20, go ? DT.y + 38 : STN[0].y, 68 * ws(), dt);
+          dtWorker.items = dtWorker.items || [];
+          dtWorker.cool = (dtWorker.cool || 0) - dt;
+          if (dtWorker.cool <= 0) {
+            if (near(dtWorker, STN[0].x + 20, STN[0].y) && ready && dtWorker.items.length < cap) {
+              ready--; dtWorker.items.push(0); dtWorker.cool = 0.25;
+            } else if (near(dtWorker, DT.x, DT.y + 38, 60) && dtWorker.items.length && dtStock < 6) {
+              dtWorker.items.pop(); dtStock++; dtWorker.cool = 0.25;
+            }
+          }
+          dtWorker.n = dtWorker.items.length;
+        }
+      }
+    }
+
+    // Drive-Thru Cars Logic!
+    if (S.drivethru) {
+      dtSpawnT -= dt;
+      if (dtSpawnT <= 0 && dtCars.length < 2) {
+        dtSpawnT = rush > 0 ? 4.5 : 7.5;
+        const vipCar = Math.random() < 0.22;
+        dtCars.push({
+          x: -560, y: -335, state: 0,
+          want: vipCar ? 2 : 1 + (Math.random() < 0.35 ? 1 : 0),
+          got: 0, pat: 45, vip: vipCar, wait: 0,
+          color: vipCar ? '#ffcb2e' : ['#e2362a', '#2d7ff9', '#22b455', '#9b5cff', '#ff7b1c'][Math.random() * 5 | 0]
+        });
+      }
+      for (let i = dtCars.length; i--;) {
+        const car = dtCars[i];
+        const targetX = i === 0 ? DT.x : DT.x - 165;
+        if (car.state === 0) {
+          if (walk(car, targetX, -335, 220, dt)) {
+            if (i === 0) { car.state = 1; beep(340, 0.14, 0.04, 'square', 40); }
+          }
+        } else if (car.state === 1) {
+          if (i > 0) { walk(car, DT.x, -335, 200, dt); continue; }
+          car.pat -= dt;
+          car.wait -= dt;
+          if (car.wait <= 0 && dtStock > 0) {
+            dtStock--; car.got++; car.wait = 0.32;
+            beep(690, 0.12, 0.06, 'sine');
+          }
+          if (car.got >= car.want) {
+            const mult = (car.vip ? 3 : 1) * (rush > 0 ? 1.5 : 1) * (curCity().tipMult || 1);
+            const reward = Math.round(car.want * ([12, 16, 22][S.menu] || 12) * mult);
+            dtPile += reward;
+            S.served++;
+            car.state = 2;
+            registerServeCombo(DT.x, -260);
+            addPopup((car.vip ? '👑 VIP ' : '🚗 ') + '+🪙' + reward, DT.x, -240, 120, car.vip ? '#ffcb2e' : '#22b455', 19);
+            burst(DT.x, -220, 70, car.vip ? '#ffcb2e' : '#57ea7f', 16);
+            if (S.served >= (S.goal + 1) * 5) { S.goal++; S.money += S.goal * 50; fanfare(); say('🎉 Mission complete! +' + S.goal * 50 + ' coins'); }
+          } else if (car.pat <= 0) {
+            car.state = 2; beep(150);
+          }
+        } else {
+          if (walk(car, 1180, -335, 260, dt)) dtCars.splice(i, 1);
+        }
+      }
+    }
+
+    // Collect Drive-Thru Cash Stack
+    if (dtPile && near(P, DTCASH.x, DTCASH.y + 30, 62)) {
+      S.money += dtPile;
+      for (let i = 0; i < 8; i++) dtCoins.push({ x: DTCASH.x, y: DTCASH.y, d: i * 0.04 });
+      addPopup('+🪙' + dtPile, DTCASH.x, DTCASH.y, 105, '#22b455', 18);
+      dtPile = 0;
+      coinChime(2);
+    }
+    for (const o of dtCoins) {
+      if ((o.d -= dt) < 0) { o.x += (P.x - o.x) * dt * 11; o.y += (P.y - o.y) * dt * 11; }
+    }
+    for (let i = dtCoins.length; i--;) {
+      if (dtCoins[i].d <= 0 && near(dtCoins[i], P.x, P.y, 14)) { dtCoins.splice(i, 1); coinChime(i % 4); }
+    }
+
+    // Queue Customers (Unique non-repeating looks + VIP Golden Customers + City Crowd Rate!)
+    const maxQ = S.counter ? 12 : 5;
+    if (shut <= 0 && cust.filter(k => !k.done).length < maxQ && Math.random() < dt * (rush > 0 ? 1.35 : 0.95) * (curCity().speedMult || 1)) {
+      const isVip = S.served >= 3 && Math.random() < 0.14;
+      cust.push({
+        order: [...Array(S.snacks ? 4 + S.big : 1).keys()].sort(() => Math.random() - 0.5).slice(0, 1 + Math.random() * (isVip ? 2 : 3) | 0),
+        drink: !!S.fridge && Math.random() < 0.5,
+        style: seq++ % 6,
+        look: genCustomerLook(isVip),
+        vip: isVip,
+        ...(S.park && Math.random() < 0.35 ? { x: 990 + S.big * 300, y: 930, car: 1 } : { x: Math.random() < 0.5 ? -420 : 420, y: -320 }),
+        pat: isVip ? 50 : 45, maxPat: isVip ? 50 : 45, wait: 0, in: 0, o: 0, pushCd: 0, spinT: 0
+      });
+    }
+
+    let q = 0;
+    for (const k of cust) {
+      if (k.pushCd > 0) k.pushCd -= dt;
+      if (k.spinT > 0) k.spinT = Math.max(0, k.spinT - dt);
+      // Push running-away angry customers back inside to sit & eat!
+      if (!up && !fac && k.done && k.angry && k.eat <= 0 && (k.pushCd || 0) <= 0 && near(P, k.x, k.y, 48)) {
+        k.pushCd = 1.6;
+        k.spinT = 0.48;
+        k.angry = false;
+        k.say = '';
+        const quote = PUSH_QUOTES[Math.random() * PUSH_QUOTES.length | 0];
+        beep(240, 0.16, 0.08, 'square', 220);
+        burst(k.x, k.y, 42, '#fffdf7', 10);
+        addPopup(quote, k.x, k.y, 128, '#e2362a', 15);
+        if (S.room) {
+          const tb = TABLES[Math.random() * TABLES.length | 0];
+          const se = SEATS[Math.random() * SEATS.length | 0];
+          k.tx = tb[0] + se[0];
+          k.ty = tb[1] + se[1];
+          k.eat = 5.5;
+          k.forced = true;
+          k.o = 0;
+          say('आपने कस्टमर को धक्का देकर अंदर बिठा दिया!');
+        } else {
+          k.done = false;
+          k.pat = 28;
+          k.maxPat = 28;
+          k.in = 1;
+          k.o = 0;
+          k.order = k.order && k.order.length ? k.order : [0];
+          say('कस्टमर को वापस लाइन में भेज दिया!');
+        }
+        continue;
+      }
+      if (k.done) {
+        if (k.eat > 0) {
+          if (walk(k, k.tx, k.ty, k.forced ? 225 : 115, dt)) {
+            k.eat -= dt;
+            if (k.eat <= 0 && k.forced) {
+              k.forced = false;
+              pile += 15;
+              coinChime(3);
+              burst(k.x, k.y, 55, '#ffd82e', 10);
+              addPopup('+🪙15 मान गया!', k.x, k.y, 118, '#22b455', 16);
+            }
+          }
+        } else if (walk(k, ...[[40, 175], [60, 430], [600, 720], [880 + S.big * 300, 720]][k.o], 155, dt)) k.o++;
+        continue;
+      }
+      if (k.car) {
+        const way = [[760 + S.big * 300, 930], [40, 930], [40, 60]][k.car - 1];
+        if (walk(k, way[0], way[1], 230, dt) && ++k.car > 3) { k.car = 0; k.in = 1; }
+        q++; continue;
+      }
+      if (!k.in) { if (walk(k, 40, -320, 175, dt)) k.in = 1; q++; continue; }
+      let sx = 310 - q * 65, sy = 175;
+      if (q > 4) { sx = 40; sy = 175 - (q - 4) * 65; } else if (Math.abs(k.y - 175) > 2) sx = 40;
+      const at = walk(k, sx, sy, 165, dt) && sx === 310 - q * 65;
+      if (at || q < 3) {
+        if (q < 3 && at) k.pat -= dt * (trash.length > 10 ? 2 : 1) * (S.lounge ? 0.7 : 1) / (curCity().patBonus || 1);
+        if (k.pat <= 0) {
+          k.done = k.angry = true; k.eat = 0;
+          k.say = ["🤬 साले कमीने!", "😡 #@!% बकवास सर्विस!", "😤 निकम्मे कहीं के!", "😠 बेड़ा गर्क हो!"][Math.random() * 4 | 0];
+          beep(150, 0.25, 0.08, 'sawtooth', -50);
+        }
+      }
+      if (at && q === 0) {
+        k.wait -= dt;
+        const n = k.order.findIndex(f => stock[f]);
+        if (k.wait <= 0 && (n >= 0 || (k.drink && cans))) {
+          const cityNow = curCity();
+          const mult = (k.vip ? 3 : 1) * (rush > 0 ? 1.5 : 1) * (cityNow.tipMult || 1);
+          if (n >= 0) {
+            const f = k.order.splice(n, 1)[0];
+            stock[f]--;
+            const base = [[5, 8, 12][S.menu], 7, 6, 5, 12, 8, 10][f];
+            pile += Math.round(base * mult);
+          } else {
+            cans--; k.drink = false; pile += Math.round(4 * mult);
+          }
+          k.wait = 0.26;
+          if (!k.order.length && !k.drink) {
+            k.done = true;
+            litter(); guest();
+            const bonus = (S.big ? 5 : 0) + (S.big > 2 ? 20 : 0) + (k.vip ? 25 : 0);
+            pile += bonus;
+            S.served++;
+            beep(k.vip ? 980 : 720, 0.18, 0.08, 'triangle', 180);
+            registerServeCombo(k.x, k.y);
+            const popMsg = k.vip ? '👑 VIP 3x!' : (Math.random() < 0.28 ? cityNow.specIcon + ' ' + cityNow.hi + ' स्पेशल!' : '😋 Yum!');
+            addPopup(popMsg, k.x, k.y, 110, k.vip ? '#ffcb2e' : '#22b455', k.vip ? 18 : 15);
+            burst(k.x, k.y, 60, k.vip ? '#ffcb2e' : '#ffffff', k.vip ? 16 : 7);
+            if (S.room) {
+              const tb = TABLES[S.served % TABLES.length];
+              const se = SEATS[(S.served / TABLES.length | 0) % 6];
+              k.tx = tb[0] + se[0]; k.ty = tb[1] + se[1]; k.eat = 4;
+            }
+            if (S.served >= (S.goal + 1) * 5) {
+              S.goal++;
+              const gBonus = S.goal * 50;
+              S.money += gBonus;
+              fanfare();
+              addPopup('🏆 +' + gBonus, P.x, P.y, 130, '#ffcb2e', 22);
+              say('Mission complete! +' + gBonus + ' coins!');
+            }
+          }
+        }
+      }
+      q++;
+    }
+    cust = cust.filter(k => k.o < 4);
+
+    // Register Cash Vacuum
+    if (pile && near(P, CASH.x, CASH.y, 56)) {
+      S.money += pile;
+      addPopup('+🪙' + pile, CASH.x, CASH.y, 100, '#22b455', 19);
+      burst(CASH.x, CASH.y, 50, '#ffd82e', 12);
+      for (let i = 0; i < 10; i++) coins.push({ x: CASH.x, y: CASH.y, d: i * 0.035 });
+      pile = 0;
+      coinChime(0);
+    }
+    for (const o of coins) {
+      if ((o.d -= dt) < 0) { o.x += (P.x - o.x) * dt * 11; o.y += (P.y - o.y) * dt * 11; }
+    }
+    for (let i = coins.length; i--;) {
+      if (coins[i].d <= 0 && near(coins[i], P.x, P.y, 14)) {
+        coins.splice(i, 1);
+        coinChime(i % 5);
+      }
+    }
+
+    // Floor Upgrade Pads
+    for (const p of pads) {
+      const [k, label, , x, y] = p;
+      if (S[k] >= (p[5] || 99) || locked(k)) continue;
+      if (!move && near(P, x, y, 42) && S.money > 0) {
+        const cost = price(p);
+        const a = Math.min(S.money, Math.ceil(cost * dt * 1.15), cost - (paid[k] || 0));
+        S.money -= a;
+        paid[k] = (paid[k] || 0) + a;
+        if (Math.random() < dt * 12) beep(600 + (paid[k] / cost) * 400, 0.05, 0.04, 'sine');
+        if (paid[k] >= cost) {
+          S[k]++; paid[k] = 0;
+          fanfare();
+          shakeT = 0.2;
+          burst(x, y, 60, '#ffd82e', 20);
+          addPopup('✨ ' + label + '!', x, y, 120, '#ffcb2e', 18);
+          if (['spd', 'cap', 'wspd'].includes(k)) say('💉 Power boost!');
+          else if (k === 'big') say('New! ' + NEW[S.big - 1]);
+          else if (k === 'drivethru') say('🚗 Drive-Thru Open! Bring pizzas to the window!');
+          else say('Unlocked: ' + label + '!');
+          P.y -= 42;
+        }
+      }
+    }
+  }
+
+  // ---------- Three.js Bright Sunny App-Store Pizzeria Scene ----------
+  const R = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+  R.domElement.id = 'gl-canvas';
+  R.setPixelRatio(dpr);
+  R.setSize(vw, vh, false);
+  R.shadowMap.enabled = !isSoftwareGl;
+  R.shadowMap.type = THREE.PCFShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding;
+  R.toneMapping = THREE.ACESFilmicToneMapping;
+  R.toneMappingExposure = 1.08;
+  wrap.insertBefore(R.domElement, cv);
+
+  R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); say('Graphics paused — restoring...'); });
+  R.domElement.addEventListener('webglcontextrestored', () => { say(''); });
+
+  const sc = new THREE.Scene();
+  const SKY_COLOR = new THREE.Color('#7fd0f8');
+  sc.background = SKY_COLOR.clone();
+  sc.fog = new THREE.Fog('#c8eeff', 1350, 3600);
+
+  const cam = new THREE.PerspectiveCamera(48, vw / vh, 10, 4600);
+  cam.position.set(0, 620, 400);
+
+  // Sunny warm key + cool sky hemisphere fill + subtle rim light
+  const hemi = new THREE.HemisphereLight('#bfe9ff', '#8bc265', 0.92);
+  sc.add(hemi);
+
+  const sun = new THREE.DirectionalLight('#fff2d2', 1.15);
+  sun.position.set(-340, 760, 440);
+  sun.castShadow = !isSoftwareGl;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.0005;
+  Object.assign(sun.shadow.camera, { left: -1100, right: 1100, top: 1100, bottom: -1100, near: 100, far: 2600 });
+  sc.add(sun);
+
+  const rim = new THREE.DirectionalLight('#9ed8ff', 0.38);
+  rim.position.set(420, 300, -600);
+  sc.add(rim);
+
+  const mats = {}, geoCache = {};
+  const mat = (k, rough = 0.55, metal = 0.04) => {
+    const key = k + '|' + rough + '|' + metal;
+    if (!mats[key]) mats[key] = new THREE.MeshStandardMaterial({ color: new THREE.Color(k).convertSRGBToLinear(), roughness: rough, metalness: metal });
+    return mats[key];
+  };
+  const getBoxGeo = (w, h, d) => {
+    const k = 'b|' + w + '|' + h + '|' + d;
+    return geoCache[k] || (geoCache[k] = new THREE.BoxGeometry(w, h, d));
+  };
+  const getCylGeo = (r, h) => {
+    const k = 'c|' + r + '|' + h;
+    return geoCache[k] || (geoCache[k] = new THREE.CylinderGeometry(r, r, h, 12));
+  };
+  const getBallGeo = r => {
+    const k = 's|' + r;
+    return geoCache[k] || (geoCache[k] = new THREE.SphereGeometry(r, 10, 8));
+  };
+  function add(g, col, x, y, z, par = sc, rough = 0.55, metal = 0.04) {
+    const m = new THREE.Mesh(g, mat(col, rough, metal));
+    m.position.set(x, y, z);
+    const p = g.parameters;
+    const isTiny = p && ((p.radius !== undefined && p.radius <= 5.5) || (p.width !== undefined && Math.max(p.width, p.height, p.depth) <= 8));
+    m.castShadow = !isSoftwareGl && !isTiny;
+    m.receiveShadow = !isTiny;
+    par.add(m);
+    return m;
+  }
+  const cube = (w, h, d, col, x, y, z, p, r = 0.55, m = 0.04) => add(getBoxGeo(w, h, d), col, x, y, z, p, r, m);
+  const cyl = (r, h, col, x, y, z, p, ro = 0.55, me = 0.04) => add(getCylGeo(r, h), col, x, y, z, p, ro, me);
+  const ball = (r, col, x, y, z, p, ro = 0.55, me = 0.04) => add(getBallGeo(r), col, x, y, z, p, ro, me);
+  const X = x => x - 200, Z = y => y - 340;
+
+  // Procedural Crisp Canvas Textures
+  function tex(rx, ry, fn) {
+    const e = document.createElement('canvas');
+    e.width = e.height = 256;
+    const g = e.getContext('2d');
+    fn(g);
+    const q = new THREE.CanvasTexture(e);
+    q.wrapS = q.wrapT = THREE.RepeatWrapping;
+    q.repeat.set(rx, ry);
+    q.encoding = THREE.sRGBEncoding;
+    q.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy() || 1);
+    return q;
+  }
+
+  function redrawTex(tObj, fn) {
+    const g = tObj.image.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    fn(g);
+    tObj.needsUpdate = true;
+  }
+
+  const wood = tex(9, 8, g => {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = ['#f3c26b', '#eab458', '#f7cf80', '#e4aa4b'][i % 4];
+      g.fillRect(i * 32, 0, 31, 256);
+      g.fillStyle = 'rgba(130, 78, 28, 0.25)';
+      g.fillRect(i * 32, (i * 97) % 256, 31, 2);
+      g.fillRect(i * 32 + 31, 0, 1, 256);
+    }
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.045)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+  });
+
+  const checker = tex(3, 3, g => {
+    g.fillStyle = '#fff9ee'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#d93829';
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+      if ((r + col) % 2 === 0) g.fillRect(col * 64, r * 64, 64, 64);
+    }
+  });
+
+  const brick = tex(12, 1, g => {
+    g.fillStyle = '#fff3df'; g.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 8; r++) for (let i = -1; i < 4; i++) {
+      g.fillStyle = ['#e24834', '#d63726', '#ed5c42'][(r + i + 3) % 3];
+      g.fillRect(i * 64 + (r % 2) * 32 + 3, r * 32 + 3, 58, 26);
+    }
+  });
+
+  const grassTex = tex(24, 24, g => {
+    g.fillStyle = '#73c654'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      if ((i + j) % 2 === 0) { g.fillStyle = '#6ab94d'; g.fillRect(i * 64, j * 64, 64, 64); }
+    }
+    for (let i = 0; i < 800; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(20,70,15,0.06)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+    }
+  });
+
+  const awningTex = tex(4, 1, g => {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? '#fffdf7' : '#e2362a';
+      g.fillRect(i * 32, 0, 32, 256);
+    }
+  });
+
+  function slab(w, h, d, map, x, y, z, rough = 0.55) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ map, roughness: rough }));
+    m.position.set(x, y, z);
+    m.castShadow = y > 0 && !isSoftwareGl;
+    m.receiveShadow = true;
+    sc.add(m);
+    return m;
+  }
+
+  // Expansive sunny outdoor meadow terrain (never boxed in a dark void!)
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }));
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -11;
+  grass.receiveShadow = true;
+  sc.add(grass);
+
+  // Decorative park trees & shrubs outside the pizzeria
+  function mkTree(wx, wz, s = 1) {
+    const g = new THREE.Group();
+    g.position.set(wx, -10, wz);
+    cyl(14 * s, 60 * s, '#8d5529', 0, 30 * s, 0, g, 0.9);
+    ball(38 * s, '#3fa34d', 0, 74 * s, 0, g, 0.8);
+    ball(28 * s, '#57bf58', 18 * s, 64 * s, 10 * s, g, 0.8);
+    ball(26 * s, '#318a3f', -16 * s, 62 * s, -12 * s, g, 0.8);
+    sc.add(g);
+  }
+  for (const [wx, wz, s] of [
+    [-760, -400, 1.2], [-1040, 80, 1.05], [-740, 480, 1.3],
+    [-950, -960, 1.4], [-420, -1020, 1.25], [220, -1020, 1.3], [820, -980, 1.35],
+    [1380, -960, 1.2], [-220, -1020, 0.95]
+  ]) mkTree(wx, wz, s);
+
+  // White sidewalk curb flowers / planters
+  for (const wx of [-480, -310, 40, 360]) {
+    cube(64, 18, 22, '#f5efe2', wx, 4, -616, sc, 0.8);
+    ball(10, '#3fa34d', wx - 18, 17, -616, sc, 0.8);
+    ball(10, '#ff5c77', wx, 18, -616, sc, 0.7);
+    ball(10, '#ffd21f', wx + 18, 17, -616, sc, 0.7);
+  }
+
+  // Main Shop Floor & Kitchen Checkered Runner
+  slab(1216, 10, 1310, wood, 0, -5, 70, 0.48);
+  const kitchenMat = new THREE.Mesh(new THREE.PlaneGeometry(360, 260), new THREE.MeshStandardMaterial({ map: checker, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  kitchenMat.rotation.x = -Math.PI / 2;
+  kitchenMat.position.set(X(-140), 0.6, Z(120));
+  kitchenMat.receiveShadow = true;
+  sc.add(kitchenMat);
+
+  // Shop Walls (warm terracotta brick + crisp cream cap trim!)
+  slab(386, 92, 14, brick, -413, 46, -587, 0.85);
+  cube(390, 10, 20, '#fff7ea', -413, 94, -587, sc, 0.6);
+  slab(706, 92, 14, brick, 253, 46, -587, 0.85);
+  cube(710, 10, 20, '#fff7ea', 253, 94, -587, sc, 0.6);
+  // West wall split cleanly around doorway (z: 185..325, y: 525..665) leading to outdoor Boost Lab Annex!
+  slab(14, 52, 770, brick, -606, 26, -200, 0.85);
+  cube(20, 8, 774, '#fff7ea', -606, 54, -200, sc, 0.6);
+  slab(14, 52, 400, brick, -606, 26, 525, 0.85);
+  cube(20, 8, 404, '#fff7ea', -606, 54, 525, sc, 0.6);
+  // Doorway frame leading into Outdoor Boost Lab
+  for (const dz of [185, 325]) cube(22, 82, 14, '#2d7ff9', -606, 41, dz, sc, 0.4);
+  cube(24, 16, 158, '#fffdf7', -606, 86, 255, sc, 0.4);
+  cube(26, 5, 158, '#2d7ff9', -606, 95, 255, sc, 0.4);
+
+  const eastWall = new THREE.Group();
+  sc.add(eastWall);
+  for (const [d, z] of [[430, 105], [80, 480], [60, 690]]) eastWall.add(slab(14, 52, d, brick, 606, 26, z, 0.85));
+  for (const z of [320, 440]) cube(18, 102, 18, '#22b455', 606, 51, z, eastWall);
+  cube(22, 22, 138, '#22b455', 606, 110, 380, eastWall);
+
+  // Classic Striped Italian Pizzeria Awnings along the front wall!
+  function mkAwning(wx, wy, wz, w, d) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.6 }));
+    m.position.set(wx, wy, wz);
+    m.rotation.x = -0.35;
+    m.castShadow = !isSoftwareGl;
+    m.receiveShadow = true;
+    sc.add(m);
+  }
+  mkAwning(-360, 102, -616, 160, 68);
+  mkAwning(-160, 136, -618, 170, 74); // Front entrance canopy
+  mkAwning(130, 102, -616, 180, 72);  // Drive-Thru window awning!
+  mkAwning(420, 102, -616, 200, 68);
+
+  // Windows & Warm Interior Sconce Lights
+  for (const x of [-60, 60]) {
+    cube(58, 44, 5, '#5c3318', x, 54, -578);
+    cube(48, 34, 2, '#b8ebff', x, 54, -575, sc, 0.15, 0.1);
+    cube(3, 34, 3, '#fffdf7', x, 54, -573);
+  }
+  for (const x of [-130, 130]) {
+    const l = new THREE.PointLight('#ffdf9e', 0.65, 360);
+    l.position.set(x, 110, -490);
+    sc.add(l);
+    ball(7, '#fff2ba', x, 82, -570, sc, 0.25);
+  }
+
+  // Front Entrance Archway + GB PIZZA Signboard!
+  for (const x of [-220, -100]) cube(18, 126, 22, '#e2362a', x, 63, -587);
+  cube(154, 34, 24, '#ffcb2e', -160, 134, -587);
+  const archSignTex = tex(1, 1, g => {
+    g.fillStyle = '#e2362a'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#ffcb2e'; g.lineWidth = 14; g.strokeRect(8, 8, 240, 240);
+    g.fillStyle = '#fffdf7'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "800 44px 'Baloo 2',sans-serif";
+    g.fillText('जयपुर दरबार', 128, 102);
+    g.font = "800 32px 'Baloo 2',sans-serif";
+    g.fillStyle = '#ffef99';
+    g.fillText('दाल बाटी चूरमा', 128, 170);
+  });
+  const archSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(142, 26),
+    new THREE.MeshBasicMaterial({ map: archSignTex })
+  );
+  archSign.position.set(-160, 134, -574);
+  sc.add(archSign);
+
+  // Unique 3D City Landmark Pedestal outside the shop entrance!
+  const landmarkGroup = new THREE.Group();
+  landmarkGroup.position.set(-395, 0, -658);
+  sc.add(landmarkGroup);
+
+  // Sidewalk, Drive-Thru Lane & Sunny City Highway
+  cube(2800, 8, 118, '#dcd6c9', 0, -6, -650, sc, 0.9);
+  // Drive-Thru yellow curb stripe & order lane arrow right outside north wall
+  cube(540, 2, 72, '#4a4e5c', X(330), -1.5, -672, sc, 0.9);
+  for (let i = 0; i < 6; i++) cube(28, 2, 5, '#ffcb2e', X(110 + i * 85), -0.3, -672);
+  // Highway asphalt
+  cube(3400, 8, 200, '#444752', 0, -7, -798, sc, 0.92);
+  for (let i = -14; i < 15; i++) cube(58, 2, 8, '#fffdf7', i * 112, -2, -798);
+  // Streetlamps
+  for (const wx of [-560, -80, 440, 960]) {
+    cyl(5, 110, '#2e3440', wx, 48, -692, sc, 0.4, 0.7);
+    cube(28, 6, 8, '#2e3440', wx + 10, 102, -692, sc, 0.4, 0.7);
+    ball(8, '#fff3b0', wx + 22, 98, -692, sc, 0.2);
+  }
+
+  // Hanging red/cream pennant banner inside shop
+  for (let i = 0; i < 8; i++) cube(30, 8, 22, i % 2 ? '#e2362a' : '#fffdf7', -175 + i * 50, 72, -270);
+  // Potted Corner Plants
+  for (const [x, y] of [[-370, 1030], [770, 1030], [770, 330], [-370, 150]]) {
+    cyl(15, 24, '#c96f3a', X(x), 12, Z(y), sc, 0.85);
+    ball(22, '#35a349', X(x), 38, Z(y), sc, 0.75);
+    ball(14, '#59cc5e', X(x) + 8, 52, Z(y) - 6, sc, 0.75);
+  }
+
+  // Upgradeable 3-Tier Pizza Oven (Brick Dome -> Pro Double-Deck -> Modern Turbo Smart Oven!)
+  const ovenGroup = new THREE.Group();
+  ovenGroup.position.set(X(OV.x), 0, Z(OV.y - 12));
+  sc.add(ovenGroup);
+  // Tier 0: Classic Artisan Brick Dome Oven (Lv 0-1)
+  const ovT0 = new THREE.Group(); ovenGroup.add(ovT0);
+  cube(106, 56, 70, '#c8603a', 0, 28, 0, ovT0, 0.85);
+  cube(114, 8, 78, '#fff4df', 0, 56, 0, ovT0, 0.6);
+  ball(36, '#d9532f', 0, 60, -12, ovT0, 0.8);
+  cyl(9, 44, '#595552', 28, 86, -22, ovT0, 0.5, 0.5);
+  cube(46, 30, 5, '#2b130c', 0, 22, 35, ovT0);
+  const fire0 = ball(11, '#ff9d2e', 0, 18, 34, ovT0);
+  // Tier 1: Pro Stainless & Brass Double-Deck Oven (Lv 2-3)
+  const ovT1 = new THREE.Group(); ovenGroup.add(ovT1);
+  cube(112, 74, 72, '#cfd6df', 0, 37, 0, ovT1, 0.3, 0.65);
+  cube(118, 8, 78, '#e6b44c', 0, 76, 0, ovT1, 0.25, 0.72);
+  cube(116, 4, 76, '#2d3440', 0, 4, 0, ovT1, 0.5, 0.5);
+  // Upper & lower glowing glass deck doors
+  for (const dy of [22, 54]) {
+    cube(68, 22, 4, '#2a2e38', -8, dy, 36, ovT1, 0.3, 0.6);
+    cube(58, 15, 3, '#ff8e2b', -8, dy, 37.5, ovT1, 0.2, 0.1);
+    cube(48, 3, 4, '#e6b44c', -8, dy + 11, 39, ovT1, 0.25, 0.8);
+  }
+  // Right control panel & dial
+  cube(22, 56, 6, '#232833', 39, 40, 36, ovT1, 0.35, 0.5);
+  cyl(6, 4, '#fffdf7', 39, 54, 40, ovT1, 0.3).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 3; i++) ball(3.2, '#e6b44c', 39, 36 - i * 10, 40, ovT1, 0.2, 0.8);
+  cyl(10, 42, '#b8c1cc', 28, 98, -18, ovT1, 0.25, 0.75);
+  const fire1 = cube(52, 11, 3.5, '#ffbb3b', -8, 22, 38, ovT1, 0.2, 0.1);
+  // Tier 2: Ultra-Modern Charcoal & Chrome Turbo Smart Oven (Lv 4-5)
+  const ovT2 = new THREE.Group(); ovenGroup.add(ovT2);
+  cube(118, 86, 74, '#222834', 0, 43, 0, ovT2, 0.28, 0.65);
+  cube(124, 9, 80, '#d8e1eb', 0, 88, 0, ovT2, 0.2, 0.82);
+  cube(122, 6, 78, '#141821', 0, 3, 0, ovT2, 0.4, 0.6);
+  // Dual panoramic glass windows + chrome handles
+  for (const dy of [26, 62]) {
+    cube(74, 24, 5, '#0f131a', -10, dy, 37, ovT2, 0.2, 0.7);
+    cube(64, 17, 3, '#ff6d1f', -10, dy, 38.5, ovT2, 0.15, 0.1);
+    cube(58, 2.5, 4, '#e9eff5', -10, dy + 12, 40, ovT2, 0.15, 0.9);
+  }
+  // Glowing cyan smart control strip & digital screen
+  cube(22, 70, 6, '#141922', 42, 44, 37, ovT2, 0.25, 0.6);
+  cube(16, 18, 3, '#38e8ff', 42, 64, 40, ovT2, 0.1, 0.1);
+  cube(116, 3.5, 3, '#38e8ff', 0, 82, 39, ovT2, 0.1, 0.1);
+  for (let i = 0; i < 3; i++) ball(3, i === 0 ? '#22e58b' : '#ffcb2e', 42, 42 - i * 10, 40.5, ovT2, 0.2, 0.5);
+  // Twin stainless turbo exhaust vents + sleek canopy
+  cube(120, 12, 46, '#c5cfd9', 0, 102, -14, ovT2, 0.2, 0.82);
+  cyl(8, 34, '#9aa6b2', -28, 120, -18, ovT2, 0.2, 0.85);
+  cyl(8, 34, '#9aa6b2', 28, 120, -18, ovT2, 0.2, 0.85);
+  const fire2 = cube(60, 13, 3.5, '#ffd04d', -10, 26, 39, ovT2, 0.15, 0.1);
+  const ovenTiers = [ovT0, ovT1, ovT2];
+  const ovenLight = new THREE.PointLight('#ff8f2e', 1.15, 240);
+  ovenLight.position.set(0, 46, 56);
+  ovenGroup.add(ovenLight);
+
+  // Main Service Counter + Marble Top + Pizza Box Stack
+  cube(294, 36, 52, '#a05a2c', X(CT.x), 18, Z(CT.y), sc, 0.65);
+  cube(308, 6, 62, '#fff9ee', X(CT.x), 39, Z(CT.y), sc, 0.35);
+  cube(70, 12, 3, '#5c3318', X(CT.x), 22, Z(CT.y + 27));
+  cube(22, 3, 4, '#ffcb2e', X(CT.x), 22, Z(CT.y + 29));
+  // Donate Box & Digestive Jar
+  cube(26, 26, 22, '#bfe6ff', X(CT.x - 97), 55, Z(CT.y), sc, 0.25);
+  cube(12, 2, 3, '#1d1d1d', X(CT.x - 97), 69, Z(CT.y));
+  ball(6, '#ffcb2e', X(CT.x - 97), 48, Z(CT.y + 9));
+  cyl(10, 24, '#22b455', X(CT.x + 97), 54, Z(CT.y));
+  cyl(11, 6, '#e2362a', X(CT.x + 97), 69, Z(CT.y));
+
+  // Register & Bouncing Cash Bills Pile
+  cube(66, 10, 48, '#b9a06b', X(CASH.x), 5, Z(CASH.y));
+  const notes = [...Array(14)].map((_, i) =>
+    cube(22, 5, 13, '#28b856', X(CASH.x) - 14 + (i % 2) * 28, 12 + (i / 6 | 0) * 6, Z(CASH.y) - 12 + ((i % 6) >> 1) * 12, sc, 0.5)
+  );
+
+  // NEW Drive-Thru Counter, Window Frame, Menu Board & Cash Stack
+  const dtGroup = new THREE.Group();
+  sc.add(dtGroup);
+  cube(120, 38, 42, '#e2362a', X(DT.x), 19, Z(DT.y - 20), dtGroup);
+  cube(128, 6, 48, '#fffdf7', X(DT.x), 41, Z(DT.y - 20), dtGroup, 0.3);
+  cube(52, 28, 5, '#2b2140', X(DT.x + 76), 54, Z(DT.y - 68), dtGroup);
+  cube(46, 22, 6, '#ffcb2e', X(DT.x + 76), 54, Z(DT.y - 68), dtGroup);
+  // Drive-Thru pizza boxes stack
+  for (let i = 0; i < 4; i++) cube(28, 4, 28, i % 2 ? '#e2362a' : '#fffdf7', X(DT.x - 42), 45 + i * 4.5, Z(DT.y - 20), dtGroup);
+  const dtNotes = [...Array(12)].map((_, i) =>
+    cube(22, 5, 13, '#28b856', X(DTCASH.x) - 12 + (i % 2) * 24, 10 + (i / 4 | 0) * 6, Z(DTCASH.y) - 6 + ((i % 4) >> 1) * 12, dtGroup)
+  );
+
+  // Drive-Thru Cars Pool
+  const dtCarMeshes = [0, 1].map(() => {
+    const g = new THREE.Group();
+    const body = cube(104, 28, 48, '#e2362a', 0, 22, 0, g, 0.3, 0.3);
+    cube(54, 22, 42, '#c8eeff', -6, 46, 0, g, 0.15, 0.2);
+    for (const x of [-32, 32]) for (const z of [-24, 24]) {
+      const w = cyl(12, 8, '#1f232c', x, 12, z, g, 0.7);
+      w.rotation.x = Math.PI / 2;
+    }
+    ball(5, '#fff3a0', 52, 22, -16, g);
+    ball(5, '#fff3a0', 52, 22, 16, g);
+    g.body = body;
+    g.visible = false;
+    sc.add(g);
+    return g;
+  });
+
+  // Ground Guide Arrow (iconic Pizza Ready! objective pointer at player's feet!)
+  const guideGroup = new THREE.Group();
+  const guideShaft = cube(8, 2, 24, '#ffcb2e', 0, 3, 26, guideGroup, 0.35);
+  const guideHead = add(new THREE.ConeGeometry(12, 22, 4), '#ffcb2e', 0, 3, 44, guideGroup, 0.35);
+  guideHead.rotation.x = Math.PI / 2;
+  const guideRing = new THREE.Mesh(
+    new THREE.RingGeometry(24, 30, 32),
+    new THREE.MeshBasicMaterial({ color: '#ffcb2e', side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  guideRing.rotation.x = -Math.PI / 2;
+  guideRing.position.y = 1.8;
+  guideGroup.add(guideRing);
+  sc.add(guideGroup);
+
+  // Upgrade Pads (Crisp Framed Pads + Fill Bar!)
+  const padM = pads.map(p => {
+    const g = new THREE.Group();
+    g.position.set(X(p[3]), 1.2, Z(p[4]));
+    const border = new THREE.Mesh(new THREE.BoxGeometry(98, 2, 68), new THREE.MeshBasicMaterial({ color: '#fffdf7' }));
+    const base = new THREE.Mesh(new THREE.BoxGeometry(90, 2.4, 60), new THREE.MeshBasicMaterial({ color: p[6] || '#ffcb2e' }));
+    const fill = new THREE.Mesh(new THREE.BoxGeometry(88, 3.0, 12), new THREE.MeshBasicMaterial({ color: '#22b455' }));
+    fill.position.set(0, 0.8, 22);
+    fill.scale.x = 0.001;
+    g.add(border, base, fill);
+    g.fill = fill;
+    sc.add(g);
+    return g;
+  });
+
+  // City-Authentic 3D Food Models (Main Dish replaces Pizza, Snack Dish replaces Burger!)
+  function mkMainDish(city, boxed = false) {
+    const g = new THREE.Group();
+    if (boxed) {
+      cube(30, 7, 30, '#fffdf7', 0, 0, 0, g, 0.55);
+      cube(30, 2.5, 30, city.color || '#e2362a', 0, 4.5, 0, g, 0.45);
+      cube(10, 1.5, 30.5, '#ffcb2e', 0, 4.6, 0, g, 0.35);
+      sc.add(g);
+      return g;
+    }
+    const m = city.mainModel || 'dalbaati';
+    if (m === 'kheermohan') {
+      // Iconic Gangapur City Kheer Mohan Mithai in glowing amber syrup on brass thali!
+      cyl(16.5, 2.6, '#d9a441', 0, 1.3, 0, g, 0.25, 0.78);
+      const rim = add(new THREE.TorusGeometry(15.5, 1.6, 8, 22), '#e8be5a', 0, 2.8, 0, g, 0.25, 0.8);
+      rim.rotation.x = Math.PI / 2;
+      cyl(14, 1.8, '#e89020', 0, 2.9, 0, g, 0.15, 0.1);
+      for (const [ox, oz] of [[0, 0], [6.5, 4.2], [-6.5, 4.2], [5.8, -5.2], [-5.8, -5.2]]) {
+        const km = ball(4.4, '#c46a18', ox, 5.8, oz, g, 0.2);
+        km.scale.set(1.12, 0.92, 0.95);
+        ball(1.1, '#58b847', ox, 9.2, oz, g, 0.5);
+      }
+      ball(1.2, '#ffd82e', 0, 9.6, 0.8, g, 0.3);
+    } else if (m === 'dalbaati') {
+      // Authentic Rajasthani Dal Baati Churma Thali
+      cyl(16.5, 2.4, '#e5ebf0', 0, 1.2, 0, g, 0.22, 0.82);
+      const rim = add(new THREE.TorusGeometry(15.6, 1.4, 8, 22), '#cfd6df', 0, 2.6, 0, g, 0.25, 0.8);
+      rim.rotation.x = Math.PI / 2;
+      // 3 golden cracked ghee-brushed baatis
+      for (const [ox, oz] of [[-5.5, 4.5], [2.5, 6.2], [-2.5, -2.5]]) {
+        const bt = ball(4.6, '#d99838', ox, 5.8, oz, g, 0.55);
+        bt.scale.set(1.06, 0.78, 1.02);
+        ball(1.8, '#ffda45', ox, 8.6, oz, g, 0.25);
+      }
+      // Dal katori + churma mound
+      cyl(5.2, 5.5, '#c47a2c', 7.2, 4.8, -4.5, g, 0.35, 0.5);
+      cyl(4.4, 1.4, '#d96914', 7.2, 7.6, -4.5, g, 0.25);
+      ball(4.5, '#b86a1f', -7.2, 4.6, -5.8, g, 0.85).scale.set(1.1, 0.7, 1.0);
+    } else if (m === 'kachori') {
+      // Puffed crisp golden Rajasthani Kachoris + tamarind & mint chutneys
+      cyl(16, 2.2, '#4ea84f', 0, 1.1, 0, g, 0.7);
+      for (const [ox, oz] of [[-4.8, 3.2], [5.2, 2.8], [0, -4.6]]) {
+        const kc = ball(5.6, '#d98c2b', ox, 5.4, oz, g, 0.55);
+        kc.scale.set(1.1, 0.68, 1.1);
+      }
+      cyl(3.2, 2.6, '#8f2516', -7.5, 3.2, -7.2, g, 0.3);
+      cyl(3.2, 2.6, '#2d9e48', 7.8, 3.2, -6.8, g, 0.3);
+    } else if (m === 'malpua') {
+      // Layered golden Malpua / Ghevar with creamy white rabri & rose petals
+      cyl(16, 2.4, '#e6b44c', 0, 1.2, 0, g, 0.25, 0.78);
+      cyl(12.2, 3.6, '#d48224', 0, 4.0, 0, g, 0.45);
+      cyl(10.8, 2.2, '#fff5de', 0, 6.6, 0, g, 0.32);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05;
+        ball(1.5, i % 2 ? '#e84a72' : '#4fa83d', Math.cos(a) * 6.2, 8.2, Math.sin(a) * 6.2, g, 0.4);
+      }
+    } else if (m === 'kalakand') {
+      // Alwar Milk Cake / Barfi / Sohan Halwa / Petha brass platter
+      cube(28, 3, 24, '#e5ebf0', 0, 1.5, 0, g, 0.2, 0.8);
+      for (const ox of [-6.5, 6.5]) for (const oz of [-5.2, 5.2]) {
+        cube(10.5, 4.5, 8.8, '#f5e4c3', ox, 4.8, oz, g, 0.45);
+        cube(10.5, 2.6, 8.8, '#b87638', ox, 7.6, oz, g, 0.4);
+        ball(1.1, '#4ca846', ox, 9.5, oz, g, 0.5);
+      }
+    } else if (m === 'laddu') {
+      // Saffron-orange Ghotua / Motichoor Laddu pyramid on silver thali
+      cyl(16, 2.2, '#e5ebf0', 0, 1.1, 0, g, 0.2, 0.82);
+      for (const [ox, oz] of [[-5, 4], [5, 4], [-5, -4], [5, -4]]) ball(4.4, '#ff8e1c', ox, 5.6, oz, g, 0.45);
+      ball(4.5, '#ffa724', 0, 11.2, 0, g, 0.42);
+      ball(1.2, '#fff5d6', 0, 15.2, 0, g, 0.3);
+    } else if (m === 'rasgulla') {
+      // Bikaneri / Kolkata Rasgulla porcelain bowl
+      cyl(15, 5, '#fffdf7', 0, 2.5, 0, g, 0.25);
+      cyl(13, 1.6, '#ffedd2', 0, 5.4, 0, g, 0.15);
+      for (const [ox, oz] of [[0, 0], [5.8, 3.8], [-5.8, 3.8], [5.2, -4.6], [-5.2, -4.6]]) {
+        ball(4.0, '#ffffff', ox, 7.2, oz, g, 0.22);
+        ball(0.8, '#f29f05', ox, 10.6, oz, g, 0.3);
+      }
+    } else if (m === 'chole') {
+      // Chole Bhature / Amritsari Kulcha / Misal / Kebab platter
+      cyl(16.5, 2.4, '#d9d2c5', 0, 1.2, 0, g, 0.25, 0.72);
+      const b1 = ball(7.2, '#e6b25e', -4.2, 5.8, 2.2, g, 0.58); b1.scale.set(1.25, 0.65, 0.95);
+      cyl(5.8, 5.5, '#9e6b2b', 6.5, 4.8, -3.5, g, 0.35, 0.4);
+      cyl(5.0, 1.6, '#8a3214', 6.5, 7.8, -3.5, g, 0.22);
+      ball(1.6, '#f4f0e8', -3, 5.0, -7, g); ball(1.4, '#7ac43f', 1.5, 4.6, -7.2, g);
+    } else if (m === 'dhokla') {
+      // Gujarati Khaman Dhokla on banana leaf
+      cyl(16, 1.8, '#3d9946', 0, 0.9, 0, g, 0.65);
+      for (const ox of [-6, 6]) for (const oz of [-5.2, 5.2]) {
+        cube(9.5, 6.2, 8.8, '#ffd426', ox, 4.8, oz, g, 0.72);
+        ball(0.8, '#1f1a14', ox - 2, 8.3, oz, g);
+        ball(0.8, '#2d9e3c', ox + 2, 8.3, oz + 1.5, g);
+      }
+    } else if (m === 'vadapav') {
+      // Mumbai Vada Pav with spicy garlic chutney & fried green chili
+      cube(28, 2.8, 24, '#f5efe2', 0, 1.4, 0, g, 0.6);
+      cube(17, 5, 16, '#e09a3c', -2, 5, 0, g, 0.65);
+      ball(6.4, '#c77a1e', -2, 9.2, 0, g, 0.75).scale.set(1.05, 0.68, 1.05);
+      cube(17, 5, 16, '#e8a84a', -2, 13.2, 0, g, 0.6);
+      const ch = cyl(1.3, 12, '#2d9e3c', 9.2, 4.2, 2, g, 0.35); ch.rotation.z = 1.25;
+      ball(2.8, '#d93829', 9.2, 3.8, -5.8, g, 0.5);
+    } else if (m === 'biryani') {
+      // Hyderabadi Dum Biryani Copper Handi!
+      cyl(13.5, 10, '#c26b2a', 0, 5, 0, g, 0.25, 0.7);
+      const rim = add(new THREE.TorusGeometry(12.2, 1.5, 8, 20), '#e08b42', 0, 10, 0, g, 0.25, 0.75);
+      rim.rotation.x = Math.PI / 2;
+      ball(10.8, '#fff7dc', 0, 10.6, 0, g, 0.6).scale.set(1, 0.52, 1);
+      for (const [ox, oz, col] of [[-4, 2, '#f5a623'], [3.8, -2, '#e67e22'], [0, 0, '#7c3f18'], [2, 4, '#2d9e3c']]) {
+        ball(2.1, col, ox, 14.5, oz, g, 0.5);
+      }
+    } else if (m === 'dosa') {
+      // Crispy golden rolled Masala Dosa on banana leaf + chutneys
+      cube(32, 1.8, 24, '#3fa34d', 0, 0.9, 0, g, 0.6);
+      const roll = add(new THREE.ConeGeometry(5.6, 28, 12), '#d9932e', -1, 6.2, 2.5, g, 0.5);
+      roll.rotation.z = -Math.PI / 2;
+      cyl(3.8, 3.2, '#f7f5ed', -8, 3.2, -7.2, g, 0.3);
+      cyl(3.8, 3.2, '#d9531e', 5, 3.2, -7.2, g, 0.3);
+    } else if (m === 'seafood') {
+      // Coastal platter / Steamed Momos platter
+      cyl(16, 2.2, '#f2f0e8', 0, 1.1, 0, g, 0.35);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.25;
+        const mm = ball(4.2, city.id === 'goa' ? '#f26a4b' : '#fff7ea', Math.cos(a) * 6.8, 5.2, Math.sin(a) * 6.8, g, 0.45);
+        mm.scale.set(1.15, 0.78, 0.95);
+      }
+      cyl(3.6, 2.6, '#d62f22', 0, 3.4, 0, g, 0.3);
+    } else if (m === 'sweet_box') {
+      // Sawai Madhopur Guava Rabri Bowl
+      cyl(15, 5.2, '#e5ebf0', 0, 2.6, 0, g, 0.25, 0.75);
+      cyl(13, 1.8, '#fff4dc', 0, 5.5, 0, g, 0.28);
+      for (const [ox, oz] of [[-4.8, 2], [4.8, 2], [0, -4.6]]) ball(3.4, '#88c953', ox, 7.6, oz, g, 0.4);
+      ball(2.0, '#f07c92', 0, 8.8, 2, g, 0.4);
+    } else {
+      // Fallback: rustic flatbread tikkad platter
+      cyl(15, 3.6, '#b87635', 0, 2.2, 0, g, 0.75);
+      ball(3.6, '#ffd426', 0, 5.6, 0, g, 0.25).scale.set(1.2, 0.45, 1.2);
+    }
+    sc.add(g);
+    return g;
+  }
+
+  function mkSnackDish(city) {
+    const g = new THREE.Group();
+    const sm = city.snackModel || 'kachori_s';
+    if (sm === 'tikkad') {
+      // Special Tikkad (Gangapur City & Gangapur signature thick roasted flatbread with ghee & dal!)
+      cyl(15, 2, '#4ea84f', 0, 1, 0, g, 0.7);
+      cyl(11.5, 4.6, '#b87836', -2.5, 4.4, 1.5, g, 0.82);
+      for (const [ox, oz] of [[-6, 3], [0, -2], [-2, 6], [2, 2]]) ball(1.5, '#593314', ox, 6.9, oz, g, 0.9);
+      cyl(4.5, 1.1, '#ffd426', -2.5, 7.1, 1.5, g, 0.2); // golden melted desi ghee pool
+      cyl(4.2, 4.8, '#d49e3d', 8.5, 4.5, -5.2, g, 0.3, 0.65);
+      cyl(3.4, 1.2, '#c94f14', 8.5, 7.1, -5.2, g, 0.25); // spicy dal katori
+    } else if (sm === 'kachori_s') {
+      cyl(14, 2, '#f5efe2', 0, 1, 0, g, 0.55);
+      const k = ball(8.8, '#d98826', -1, 5.4, 0, g, 0.55); k.scale.set(1.12, 0.72, 1.05);
+      ball(2.8, '#2d9e48', 7.5, 3.6, 5.2, g, 0.3);
+      ball(2.8, '#b8251a', 7.2, 3.6, -5.2, g, 0.3);
+    } else if (sm === 'samosa') {
+      cyl(14, 2, '#fffdf7', 0, 1, 0, g, 0.5);
+      for (const [ox, oz, ry] of [[-4.8, 2.2, 0.3], [4.8, 1.5, -0.5]]) {
+        const sm1 = add(new THREE.ConeGeometry(6.2, 13, 4), '#d98e2b', ox, 8.2, oz, g, 0.6);
+        sm1.rotation.y = ry;
+      }
+      cyl(3.5, 2.8, '#2d9e48', 0, 3.2, -7.2, g, 0.3);
+    } else if (sm === 'jalebi') {
+      cyl(14, 2.2, '#fffdf7', 0, 1.1, 0, g, 0.3);
+      for (const [ox, oz, r] of [[-4.2, 3, 4.4], [4.6, 2.6, 4.2], [0, -4.4, 4.6]]) {
+        const j = add(new THREE.TorusGeometry(r, 1.35, 8, 18), '#ff7b1c', ox, 3.8, oz, g, 0.22);
+        j.rotation.x = Math.PI / 2;
+      }
+    } else if (sm === 'bhujia') {
+      cyl(12, 6, '#cfd6df', 0, 3, 0, g, 0.22, 0.8);
+      ball(9.2, '#f0ae2b', 0, 7.2, 0, g, 0.72).scale.set(1.08, 0.65, 1.08);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05;
+        cube(6, 1.6, 1.6, '#d98b1e', Math.cos(a) * 4.5, 10.6, Math.sin(a) * 4.5, g).rotation.y = a;
+      }
+    } else if (sm === 'lassi') {
+      // Terracotta Kulhad Lassi / Filter Coffee / Tea / Shakes!
+      const cup = add(new THREE.CylinderGeometry(7.2, 5.2, 16, 14), '#b86234', 0, 8, 0, g, 0.78);
+      ball(6.4, '#fff8e8', 0, 16.5, 0, g, 0.35).scale.set(1, 0.52, 1);
+      ball(1.6, '#f29f05', 0, 19.6, 0, g, 0.3);
+    } else if (sm === 'roll') {
+      const r1 = cyl(4.8, 26, '#e0a54e', 0, 6.2, 0, g, 0.6); r1.rotation.z = Math.PI / 2;
+      cube(10, 10, 10, '#fffdf7', -4, 6.2, 0, g, 0.55);
+      ball(3.8, '#2d9e48', 13, 6.2, 0, g, 0.5);
+      ball(2.2, '#e2362a', 13.5, 6.8, 1.5, g, 0.4);
+    } else if (sm === 'sweet_box') {
+      cyl(12, 5.5, '#f29cb0', 0, 2.8, 0, g, 0.35);
+      ball(8.4, '#fff5de', 0, 7.2, 0, g, 0.3).scale.set(1, 0.55, 1);
+      ball(1.8, '#4fa83d', 0, 11.4, 0, g, 0.4);
+    } else if (sm === 'dalbaati') {
+      cyl(13, 2, '#e5ebf0', 0, 1, 0, g, 0.25, 0.78);
+      for (const [ox, oz] of [[-4, 2], [4, 2], [0, -4]]) ball(4.2, '#d99838', ox, 5.4, oz, g, 0.6);
+    } else if (sm === 'dhokla') {
+      cyl(14, 2, '#3d9946', 0, 1, 0, g, 0.65);
+      for (const [ox, oz] of [[-4.8, 3.6], [4.8, 3.6], [0, -4.4]]) {
+        cube(8, 5.2, 7.6, '#ffd426', ox, 4.4, oz, g, 0.7);
+        ball(0.8, '#1f1a14', ox - 1.5, 7.3, oz, g);
+        ball(0.8, '#2d9e3c', ox + 1.5, 7.3, oz, g);
+      }
+    } else {
+      // kalakand / default sweet slice
+      cube(22, 2.5, 18, '#e5ebf0', 0, 1.2, 0, g, 0.25, 0.75);
+      cube(16, 7.5, 12, '#f5d9a8', 0, 6, 0, g, 0.45);
+      cube(16, 2.2, 12, '#a6632b', 0, 10.6, 0, g, 0.4);
+    }
+    sc.add(g);
+    return g;
+  }
+
+  function mkPizza(boxed = false) { return mkMainDish(curCity(), boxed); }
+  const meals = [null, ['#d9912f', '#4a2412', '#3d8b4a', '#d9912f'], ['#e8b060', '#b23a22', '#ffd21f'], ['#f4dfa8', '#3d8b4a', '#d6402f', '#f4dfa8'], ['#f4a020', '#3d8b4a', '#f4a020'], ['#c8871f', '#dda23a', '#f0bd55'], ['#e9b25a', '#c8871f']];
+  function mkMeal(i) {
+    if (i === 1) return mkSnackDish(curCity());
+    const g = new THREE.Group();
+    if (i === 2) {
+      // Hot dog / Roll with mustard ribbon
+      cube(28, 7, 13, '#e8b060', 0, 3.5, 0, g, 0.6);
+      const dog = cyl(4, 29, '#b23a22', 0, 7.2, 0, g, 0.45);
+      dog.rotation.z = Math.PI / 2;
+      cube(24, 1.8, 2.2, '#ffd21f', 0, 11.2, 0, g, 0.4);
+    } else {
+      meals[i].forEach((col, j) => cube(24, 4, 22, col, 0, 2 + j * 4, 0, g));
+    }
+    sc.add(g); return g;
+  }
+  const pool = [], boxPool = [], extra = [...Array(7)].map(() => []), cnt = [0, 0, 0, 0, 0, 0, 0];
+  let used = 0, boxUsed = 0;
+  function pz(x, y, z, f, boxed = false) {
+    if (boxed) {
+      const g = boxPool[boxUsed] || (boxPool[boxUsed] = mkPizza(true));
+      boxUsed++; g.visible = true; g.position.set(x, y, z); return g;
+    }
+    if (f) {
+      const g = extra[f][cnt[f]] || (extra[f][cnt[f]] = mkMeal(f));
+      cnt[f]++; g.visible = true; g.position.set(x, y, z); return g;
+    }
+    const g = pool[used] || (pool[used] = mkPizza(false));
+    used++; g.visible = true; g.position.set(x, y, z); return g;
+  }
+
+  // Cute Stylized 3D Characters (unique procedural customers + chunky arcade proportions!)
+  const folk = new Map();
+  const ell = (r, col, x, y, z, sx, sy, sz, p) => { const m = ball(r, col, x, y, z, p); m.scale.set(sx, sy, sz); return m; };
+  function human(shirt, hat, vip = false, look = null) {
+    const g = new THREE.Group();
+    const hair = look ? look.hairCol : ['#1c120d', '#3b2314', '#6b3b1c'][Math.random() * 3 | 0];
+    const skin = look ? look.skin : ['#e8b085', '#c98e63', '#f1c7a0'][Math.random() * 3 | 0];
+    const sCol = vip ? '#ffcb2e' : (look ? look.shirt : shirt);
+    const pCol = vip ? '#221b33' : (look ? look.pants : '#2f3b59');
+    const limb = (x, y) => { const q = new THREE.Group(); q.position.set(x, y, 0); g.add(q); return q; };
+    g.legs = [-6, 6].map(x => {
+      const q = limb(x, 22);
+      cyl(4.5, 20, pCol, 0, -10, 0, q);
+      ell(5, '#231712', 0, -20, 3, 1, 0.7, 1.7, q);
+      return q;
+    });
+    cyl(10.8, 23, sCol, 0, 33, 0, g, vip ? 0.3 : 0.55, vip ? 0.35 : 0.04);
+    ell(11.4, sCol, 0, 44, 0, 1, 0.55, 1, g);
+    // Varied Outfit Silhouettes for unique customers!
+    if (look && !vip) {
+      if (look.outfit === 1) {
+        cube(8, 19, 2, '#fffdf7', 0, 35, 10.6, g);
+        cube(3, 16, 2.2, look.trimCol, 0, 34, 11.7, g);
+      } else if (look.outfit === 2) {
+        add(new THREE.CylinderGeometry(11, 15, 24, 18), sCol, 0, 25, 0, g);
+        cube(2.2, 16, 2, '#fffdf7', 0, 36, 11.2, g);
+      } else if (look.outfit === 3) {
+        add(new THREE.CylinderGeometry(10.5, 22, 30, 18), sCol, 0, 20, 0, g);
+        add(new THREE.CylinderGeometry(21.5, 22.5, 4.5, 18), look.trimCol, 0, 8, 0, g);
+      } else if (look.outfit === 4) {
+        cube(12, 22, 4, look.trimCol, 0, 32, -9.5, g);
+        cube(18, 4, 21, look.trimCol, 0, 23, 0, g);
+      }
+    }
+    cyl(4, 6, skin, 0, 49, 0, g);
+    g.arms = [-14, 14].map(x => {
+      const q = limb(x, 43);
+      cyl(3.8, 10, sCol, 0, -4, 0, q);
+      cyl(3, 11, skin, 0, -13, 0, q);
+      ball(3.8, skin, 0, -20, 0, q);
+      return q;
+    });
+    const h = limb(0, 61);
+    ball(12.2, skin, 0, 0, 0, h);
+    for (const x of [-4.4, 4.4]) {
+      ell(2.6, '#ffffff', x, 2, 10.7, 1, 0.78, 0.5, h);
+      ball(1.4, '#1b1410', x, 2, 11.9, h);
+      cube(5.5, 1.2, 1.5, hair, x, 5.6, 11, h);
+    }
+    ell(2.2, skin, 0, -1, 12.3, 0.9, 1.2, 1.1, h);
+    ell(3.8, '#8a221c', 0, -5.6, 10.5, 1, 0.5, 0.45, h);
+    // Hairstyles
+    const hs = look ? look.hairStyle : 0;
+    if (hs !== 5) {
+      const cap = add(new THREE.SphereGeometry(13.1, 18, 12, 0, 6.29, 0, 1.25), hair, 0, 0.5, -0.8, h);
+      cap.rotation.x = -0.35;
+      ell(11, hair, 0, 0, -4.5, 1.08, 1.1, 0.8, h);
+    }
+    if (hs === 1) {
+      for (const sx of [-5, 0, 5]) add(new THREE.ConeGeometry(3.2, 9, 6), hair, sx, 13.5, 1, h).rotation.x = 0.25;
+    } else if (hs === 2) {
+      cube(25, 15, 11, hair, 0, -4, -5.5, h);
+    } else if (hs === 3) {
+      ball(6.5, hair, 0, 3, -13, h);
+      const band = add(new THREE.TorusGeometry(4.2, 1.2, 6, 12), look ? look.trimCol : '#ff3d7f', 0, 3, -10.5, h);
+      band.rotation.x = 0.2;
+    } else if (hs === 4) {
+      for (const [bx, by, bz] of [[-8, 9, -2], [8, 9, -2], [0, 12, -3], [0, 10, 5]]) ball(6.5, hair, bx, by, bz, h);
+    }
+    // Accessories (never repeat back-to-back!)
+    if (vip) {
+      cyl(8.5, 10, '#ffcb2e', 0, 14, 0, h, 0.2, 0.7);
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 2 / 5;
+        add(new THREE.ConeGeometry(3, 9, 4), '#ffe866', Math.cos(a) * 6.5, 22, Math.sin(a) * 6.5, h, 0.2, 0.7);
+      }
+    } else if (hat) {
+      cyl(9, 8, hat, 0, 14, -1, h);
+      ell(11.5, hat, 0, 21, -1, 1, 0.72, 1, h);
+    } else if (look) {
+      const a = look.acc, ac = look.accCol;
+      if (a === 1 || a === 2) {
+        const lens = a === 2 ? '#1b202c' : '#bfe6ff';
+        for (const gx of [-4.4, 4.4]) {
+          cube(5.8, 4.4, 1.4, a === 2 ? '#111111' : '#3a2d24', gx, 2, 12.1, h);
+          cube(4.4, 3, 1.6, lens, gx, 2, 12.3, h, 0.15);
+        }
+        cube(3.2, 1.2, 1.4, '#222222', 0, 2.4, 12.2, h);
+      } else if (a === 3) {
+        cube(9.5, 2.2, 2.2, hair, 0, -2.5, 12.4, h);
+      } else if (a === 4) {
+        add(new THREE.SphereGeometry(13.4, 16, 10, 0, Math.PI * 2, 0, 1.3), ac, 0, 3.5, 0, h);
+        cube(18, 2.4, 12, ac, 0, 6.5, 10.5, h);
+      } else if (a === 5) {
+        cyl(12.2, 8, ac, 0, 10.5, -0.5, h);
+        ball(4.5, look.trimCol, 0, 16.5, -0.5, h);
+      } else if (a === 6) {
+        ball(13, ac, 0, 12, -1, h).scale.set(1.2, 0.68, 1.2);
+        const tw = add(new THREE.TorusGeometry(11.8, 3.8, 8, 18), look.trimCol, 0, 8.5, 0, h);
+        tw.rotation.x = 1.4;
+      } else if (a === 7) {
+        const hb = add(new THREE.TorusGeometry(12.5, 1.8, 6, 18), ac, 0, 6.5, 0, h);
+        hb.rotation.x = 1.5;
+      } else if (a === 8) {
+        const scf = add(new THREE.TorusGeometry(9.2, 2.5, 6, 16), ac, 0, 48, 0, g);
+        scf.rotation.x = Math.PI / 2;
+        cube(5, 14, 2.2, ac, 4.5, 39, 10.5, g);
+      } else if (a === 9) {
+        cube(15, 18, 9, ac, 0, 34, -12, g);
+        cube(12, 8, 2, look.trimCol, 0, 31, -17, g);
+      } else if (a === 10) {
+        const dp = cube(6.5, 34, 2.8, ac, 0, 35, 11.2, g);
+        dp.rotation.z = 0.62;
+      }
+    }
+    // Crisp contact shadow ring under feet
+    const sh = new THREE.Mesh(
+      new THREE.CircleGeometry(15, 20),
+      new THREE.MeshBasicMaterial({ color: '#1b2b18', transparent: true, opacity: 0.22, depthWrite: false })
+    );
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.7;
+    g.add(sh);
+    g.scale.setScalar(look ? 1.12 * look.scale : 1.16);
+    sc.add(g);
+    return g;
+  }
+
+  function person(o, shirt, hat, vip = false, look = null) {
+    let g = folk.get(o);
+    if (!g) {
+      g = human(shirt, hat, vip, look);
+      folk.set(o, g);
+      g.position.set(X(o.x), 0, Z(o.y));
+      g.n = o.n || 0;
+      g.reach = 0;
+    }
+    const x = X(o.x), z = Z(o.y);
+    if (o.sleeping) {
+      g.position.set(x, 19 + Math.sin(t * 2.2) * 0.7, z);
+      g.rotation.set(-Math.PI * 0.5, 0, 0);
+      g.legs[0].rotation.x = 0; g.legs[1].rotation.x = 0;
+      g.arms[0].rotation.x = -0.15; g.arms[1].rotation.x = -0.15;
+      g.reach = 0;
+      return g;
+    }
+    const walking = Math.hypot(x - g.position.x, z - g.position.z) > 0.35;
+    const want = walking ? Math.atan2(x - g.position.x, z - g.position.z) : g.rotation.y;
+    g.rotation.x = 0;
+    if (o.spinT > 0) g.rotation.y += 0.45;
+    else g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * 0.24;
+    const sw = walking ? Math.sin(t * 10) * 0.65 : 0;
+    g.position.set(x, (o.spinT > 0 ? Math.sin(o.spinT * 12) * 10 : 0) + (walking ? Math.abs(Math.cos(t * 10)) * 2.6 : Math.sin(t * 2.2) * 0.5), z);
+    g.legs[0].rotation.x = sw; g.legs[1].rotation.x = -sw;
+    g.rotation.z = walking ? Math.sin(t * 10) * 0.06 : 0;
+    g.reach = Math.max(0, g.reach - 0.06);
+    g.arms.forEach((a, i) => { a.rotation.x = o.n ? -1.4 - g.reach * 0.7 : (i ? sw : -sw); });
+    g.rotation.x = g.reach * 0.22;
+    return g;
+  }
+
+  const fly = [];
+  const hand = g => ({ x: g.position.x + Math.sin(g.rotation.y) * 26, y: 42, z: g.position.z + Math.cos(g.rotation.y) * 26 });
+  function carried(o) {
+    const g = folk.get(o);
+    if (!g || o.sleeping) return;
+    const d = o.n - g.n;
+    if (d) {
+      g.reach = 1;
+      const toDT = d < 0 && S.drivethru && (o === dtWorker || near(o, DT.x, DT.y + 35, 80));
+      const far = d > 0 ? { x: X(OV.x), y: 90, z: Z(OV.y - 20) } : toDT ? { x: X(DT.x), y: 48, z: Z(DT.y - 20) } : { x: X(CT.x), y: 45, z: Z(CT.y) };
+      const nr = hand(g), type = d > 0 ? (o.items && o.items[o.n - 1]) : g.last;
+      fly.push({ type, a: d > 0 ? far : nr, b: d > 0 ? nr : far, p: 0, up: d > 0 });
+      g.n = o.n;
+    }
+    const h = hand(g);
+    let inAir = 0;
+    for (let i = 0; i < fly.length; i++) {
+      const f = fly[i];
+      if (f.up && Math.hypot(f.b.x - h.x, f.b.z - h.z) < 30) inAir++;
+    }
+    for (let i = 0; i < o.n - inAir; i++) pz(h.x, h.y + i * 9, h.z, o.items && o.items[i]);
+    g.last = o.items && o.items[0];
+  }
+
+  // Upgradeable 3-Tier Dough Station (Wooden Table -> Pro Marble Kneading Station -> Chrome Stand Mixer & Proofer!)
+  const doughGroup = new THREE.Group();
+  doughGroup.position.set(X(SHELF.x), 0, Z(SHELF.y));
+  sc.add(doughGroup);
+  // Tier 0: Classic Wooden Prep Table (Lv 0-1)
+  const dgT0 = new THREE.Group(); doughGroup.add(dgT0);
+  cube(38, 52, 64, '#8d522b', 0, 26, 0, dgT0, 0.78);
+  cube(42, 5, 68, '#b57442', 0, 53, 0, dgT0, 0.7);
+  for (let i = 0; i < 6; i++) ball(8, i % 3 ? '#f4e0b0' : '#e2362a', -7 + (i % 2) * 14, 60, -20 + (i >> 1) * 20, dgT0, 0.7);
+  // Tier 1: Pro Marble Kneading Station (Lv 2-3)
+  const dgT1 = new THREE.Group(); doughGroup.add(dgT1);
+  cube(44, 52, 74, '#5a3921', 0, 26, 0, dgT1, 0.6);
+  cube(50, 7, 80, '#fffbf4', 0, 55, 0, dgT1, 0.25, 0.05);
+  for (const dz of [-20, 0, 20]) cube(3, 12, 14, '#e6b44c', 23, 32, dz, dgT1, 0.25, 0.75);
+  // Stainless bowls, flour jar, rolling pin & dough balls
+  cyl(9, 10, '#cfd6df', 2, 63, -24, dgT1, 0.2, 0.8);
+  cyl(7.5, 16, '#fffdf7', -10, 66, 22, dgT1, 0.4);
+  cyl(8, 3, '#e2362a', -10, 75, 22, dgT1, 0.3);
+  const rPin = cyl(2.6, 28, '#d4a059', 10, 60, 0, dgT1, 0.6);
+  rPin.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) ball(7.5, '#f6e4b8', -8, 62, -6 + i * 14 - 12, dgT1, 0.75);
+  // Tier 2: Modern Industrial Chrome Stand Mixer & Proofer Cabinet (Lv 4-5)
+  const dgT2 = new THREE.Group(); doughGroup.add(dgT2);
+  cube(48, 56, 84, '#cdd6e0', 0, 28, 0, dgT2, 0.25, 0.75);
+  cube(54, 7, 90, '#edf2f7', 0, 58, 0, dgT2, 0.2, 0.82);
+  cube(50, 4, 86, '#1f2630', 0, 2, 0, dgT2, 0.4, 0.6);
+  // Glass proofer cabinet showing rising golden dough trays
+  cube(4, 38, 42, '#bfe6ff', 25, 28, 16, dgT2, 0.15, 0.1);
+  for (const ry of [18, 29, 40]) cube(32, 3, 34, '#e6b85c', 4, ry, 16, dgT2, 0.5);
+  // Industrial Stand Mixer + glowing cyan control strip
+  cube(24, 30, 24, '#222834', -6, 76, -24, dgT2, 0.25, 0.65);
+  cube(26, 12, 32, '#e2362a', -2, 92, -16, dgT2, 0.28, 0.35);
+  cube(4, 5, 16, '#38e8ff', 11, 92, -16, dgT2, 0.1, 0.1);
+  cyl(13, 14, '#e5ebf0', 8, 68, -6, dgT2, 0.18, 0.88);
+  const mixerArm = new THREE.Group();
+  mixerArm.position.set(8, 86, -6);
+  dgT2.add(mixerArm);
+  cyl(2.2, 22, '#9aa6b2', 0, -10, 0, mixerArm, 0.2, 0.85);
+  ball(6.5, '#f6e4b8', 5, -18, 0, mixerArm, 0.72);
+  // Flour canisters on top
+  for (const cz of [14, 30]) {
+    cyl(7, 15, '#fffdf7', -10, 69, cz, dgT2, 0.3);
+    cyl(7.5, 3, '#2d7ff9', -10, 77.5, cz, dgT2, 0.25);
+  }
+  const doughTiers = [dgT0, dgT1, dgT2];
+
+  const dining = new THREE.Group();
+  sc.add(dining);
+
+  // Cozy 3D Relief / Rest Area (workers sleep here when stock is full until player wakes them!)
+  const restGroup = new THREE.Group();
+  sc.add(restGroup);
+  // Soft mint-cream floor rug + warm border
+  cube(216, 2.5, 162, '#d8f3e5', X(REST_CENTER.x), 1.4, Z(REST_CENTER.y), restGroup, 0.9);
+  cube(222, 1.5, 168, '#74b49b', X(REST_CENTER.x), 0.8, Z(REST_CENTER.y), restGroup, 0.85);
+  const bedCols = ['#7eb6ff', '#7be0a3', '#ffb973', '#9ec5ff', '#9be6b8', '#ffcf8f'];
+  REST_BEDS.forEach(([bx, by], i) => {
+    const wx = X(bx), wz = Z(by);
+    // Wooden bed frame + legs
+    cube(38, 8, 56, '#8d522b', wx, 6, wz, restGroup, 0.75);
+    cube(40, 14, 6, '#6e3f20', wx, 12, wz - 27, restGroup, 0.75);
+    // Crisp mattress + colored blanket + fluffy pillow
+    cube(34, 6, 50, '#fffdf7', wx, 12, wz, restGroup, 0.6);
+    cube(35, 5, 32, bedCols[i % bedCols.length], wx, 14.5, wz + 8, restGroup, 0.75);
+    cube(26, 6, 13, '#ffffff', wx, 17, wz - 17, restGroup, 0.8);
+  });
+  function table(x, y, round, par) {
+    const wx = X(x), wz = Z(y);
+    if (round) cyl(42, 6, '#fff9ee', wx, 28, wz, par, 0.35);
+    else cube(92, 6, 62, '#c98a4a', wx, 28, wz, par, 0.55);
+    cyl(6, 28, '#5c3318', wx, 14, wz, par);
+    cyl(5, 3, '#e2362a', wx, 33, wz, par);
+    for (const [dx, dy] of SEATS) {
+      cube(20, 5, 20, '#e2362a', wx + dx, 15, wz + dy, par);
+      cube(20, 22, 4, '#e2362a', wx + dx, 28, wz + dy + Math.sign(dy || 1) * 10, par);
+      cyl(3, 14, '#444444', wx + dx, 7, wz + dy, par);
+    }
+  }
+  TABLES.forEach(([x, y], i) => table(x, y, i % 2, dining));
+
+  // Outdoor Boost Lab Annex (outside the west wall so it frees up shop floor space!)
+  const boostAnnex = new THREE.Group();
+  sc.add(boostAnnex);
+  const labTex = tex(6, 4, g => {
+    g.fillStyle = '#f2f7ff'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#d6e6ff';
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+      if ((r + col) % 2 === 0) g.fillRect(col * 64, r * 64, 64, 64);
+    }
+  });
+  const labAwningTex = tex(4, 1, g => {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? '#fffdf7' : '#2d7ff9';
+      g.fillRect(i * 32, 0, 32, 256);
+    }
+  });
+  const labFloor = new THREE.Mesh(new THREE.BoxGeometry(312, 10, 232), new THREE.MeshStandardMaterial({ map: labTex, roughness: 0.38 }));
+  labFloor.position.set(X(-560), -4.5, Z(595));
+  labFloor.receiveShadow = true;
+  boostAnnex.add(labFloor);
+  // Crisp white/blue annex walls & observation windows
+  cube(312, 54, 12, '#e6eefb', X(-560), 27, Z(480), boostAnnex, 0.5);
+  cube(318, 8, 18, '#2d7ff9', X(-560), 56, Z(480), boostAnnex, 0.4);
+  cube(312, 54, 12, '#e6eefb', X(-560), 27, Z(710), boostAnnex, 0.5);
+  cube(318, 8, 18, '#2d7ff9', X(-560), 56, Z(710), boostAnnex, 0.4);
+  cube(12, 62, 238, '#e6eefb', X(-715), 31, Z(595), boostAnnex, 0.5);
+  cube(18, 8, 242, '#2d7ff9', X(-715), 64, Z(595), boostAnnex, 0.4);
+  // Glass window panels on north wall
+  for (const wx of [-640, -560, -480]) {
+    cube(58, 30, 4, '#bfe6ff', X(wx), 30, Z(480), boostAnnex, 0.15, 0.1);
+  }
+  // Blue/white striped awning overhang on north side
+  const labAwning = new THREE.Mesh(new THREE.BoxGeometry(318, 5, 44), new THREE.MeshStandardMaterial({ map: labAwningTex, roughness: 0.55 }));
+  labAwning.position.set(X(-560), 66, Z(462));
+  labAwning.rotation.x = -0.3;
+  boostAnnex.add(labAwning);
+  // Lab cabinet with glowing serum vials
+  cube(22, 56, 60, '#ffffff', X(-700), 28, Z(528), boostAnnex, 0.35);
+  for (let i = 0; i < 4; i++) {
+    cyl(4, 14, ['#2d7ff9', '#22e58b', '#ffcb2e', '#ff3d7f'][i], X(-698), 64, Z(510 + i * 12), boostAnnex, 0.2);
+  }
+  // Officer's desk, lamp, computer monitor & serum bottle
+  cube(48, 30, 32, '#8d522b', X(-670), 15, Z(635), boostAnnex, 0.6);
+  cube(52, 4, 36, '#fffdf7', X(-670), 32, Z(635), boostAnnex, 0.35);
+  cube(18, 14, 3, '#1d2430', X(-670), 42, Z(630), boostAnnex, 0.3);
+  cube(14, 10, 3.5, '#38e8ff', X(-670), 42, Z(629), boostAnnex, 0.1);
+  cube(4, 24, 4, '#d9e2ec', X(-652), 45, Z(636), boostAnnex);
+  cube(3, 10, 3, '#e2362a', X(-652), 62, Z(636), boostAnnex);
+  // Outdoor welcome mat in doorway
+  cube(44, 2, 106, '#2d7ff9', X(-406), 1.2, Z(595), boostAnnex, 0.7);
+  // Decorative plant corner
+  cyl(11, 18, '#c96f3a', X(-692), 9, Z(684), boostAnnex, 0.8);
+  ball(16, '#35a349', X(-692), 28, Z(684), boostAnnex, 0.75);
+  const doc = { x: -668, y: 590, n: 0 }, grown = [];
+
+  for (let i = 0; i < 6; i++) {
+    const x = X(CT.x - 260 + i * 48), z = Z(130);
+    cyl(4, 34, '#ffcb2e', x, 17, z);
+    ball(6, '#ffcb2e', x, 36, z);
+    if (i < 5) cube(48, 3, 3, '#e2362a', x + 24, 30, z);
+  }
+
+  const wings = [0, 1, 2].map(i => {
+    const g = new THREE.Group(), x = 750 + i * 300;
+    sc.add(g);
+    g.add(slab(300, 10, 1300, wood, x, -5, 70, 0.55));
+    g.add(slab(300, 92, 14, brick, x, 46, -587, 0.85));
+    if (i === 0) { cube(70, 90, 50, '#e8372a', x, 45, -200, g); cube(50, 36, 4, '#bfe6ff', x, 60, -173, g); for (let j = -1; j < 2; j++) cyl(6, 18, '#ffcb2e', x + j * 18, 99, -200, g); }
+    if (i === 1) { for (const d of [-40, 40]) { const w = cyl(22, 12, '#222222', x + d, 22, 150, g); w.rotation.x = Math.PI / 2; } cube(90, 22, 26, '#e8372a', x, 42, 150, g); cube(44, 40, 44, '#ffcb2e', x - 30, 74, 150, g); cube(8, 40, 8, '#444444', x + 40, 66, 150, g); }
+    if (i === 2) for (const z of [0, 240, 480]) { cyl(28, 4, '#ffffff', x, 26, z, g); cyl(4, 26, '#444444', x, 13, z, g); cyl(3, 70, '#5c3318', x, 60, z, g); add(new THREE.ConeGeometry(55, 24, 12), '#e8372a', x, 100, z, g); cyl(14, 24, '#b5623a', x + 90, 12, z, g); ball(22, '#3d8b4a', x + 90, 40, z, g); }
+    return g;
+  });
+
+  // Unified Snack / Burger Section Group (fixes floating slats & glitch when locked!)
+  const snackGroup = new THREE.Group();
+  sc.add(snackGroup);
+  const rollers = [], COL = ['', '#e8781f', '#e2362a', '#22b455'];
+  for (let i = 1; i < 4; i++) {
+    const q = STN[i], x = X(q.x), z = Z(q.y);
+    cube(84, 55, 50, COL[i], x, 27, z, snackGroup);
+    ball(24, '#a94f2c', x, 54, z - 8, snackGroup);
+    cube(40, 24, 4, '#2a120a', x, 24, z + 26, snackGroup);
+    ball(9, '#ff9d2e', x, 19, z + 24, snackGroup);
+    cyl(7, 45, '#555555', x + 30, 75, z - 12, snackGroup);
+    cube(38, 26, 390, '#666666', x, 13, Z(30), snackGroup);
+    cube(30, 3, 390, '#1d1d1d', x, 27, Z(30), snackGroup);
+    for (let k = 0; k < 20; k++) rollers.push(cube(30, 2, 4, '#aaaaaa', x, 29, Z(-165), snackGroup));
+  }
+  cube(316, 30, 92, '#666666', X(638), 15, Z(240), snackGroup);
+  cube(316, 3, 86, '#1d1d1d', X(638), 32, Z(240), snackGroup);
+  for (const y of [226, 254]) cube(316, 2, 3, '#ffcb2e', X(638), 34, Z(y), snackGroup);
+
+  const backWall = cube(12, 52, 347, '#e2362a', 606, 26, -414);
+  cube(50, 110, 90, '#2d7ff9', X(-365), 55, Z(860));
+  cube(4, 90, 70, '#bfe6ff', X(-338), 55, Z(860));
+  for (const y of [700, 1020]) cube(150, 45, 10, '#9fd4f0', X(-325), 22, Z(y));
+
+  const lorry = new THREE.Group(); sc.add(lorry);
+  cube(100, 75, 150, '#e2362a', 0, 55, 0, lorry);
+  cube(90, 55, 50, '#ffcb2e', 0, 42, -105, lorry);
+  for (const z of [-105, -40, 45]) for (const x of [-48, 48]) { const w = cyl(18, 14, '#222222', x, 18, z, lorry); w.rotation.z = Math.PI / 2; }
+
+  const stairs = (x, y) => { for (let i = 0; i < 8; i++) cube(70, 10 + i * 10, 18, i % 2 ? '#ffcb2e' : '#e8781f', X(x), 5 + i * 5, Z(y) - i * 18); };
+  stairs(720, 420); stairs(-1690, 630);
+  cube(1300, 10, 820, '#2a1650', X(-1500), -6, Z(530));
+  cube(260, 40, 50, '#8d522b', X(-1100), 20, Z(230));
+  for (let i = 0; i < 8; i++) { cyl(8, 18, '#f4a020', X(-1210 + i * 31), 49, Z(230)); cyl(8, 5, '#ffffff', X(-1210 + i * 31), 60, Z(230)); }
+  const tiles = [...Array(96)].map((_, i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(66, 4, 66), new THREE.MeshBasicMaterial());
+    m.scale.set(1.25, 1, 1.25);
+    m.position.set(X(-2000 + (i % 12) * 91), 0, Z(230 + (i / 12 | 0) * 85));
+    sc.add(m); return m;
+  });
+  cube(110, 40, 36, '#111111', X(-1500), 20, Z(300));
+  for (const x of [-1600, -1400]) cube(40, 80, 30, '#222222', X(x), 40, Z(300));
+
+  const feed = new THREE.Group(); sc.add(feed);
+  cube(38, 26, 240, '#666666', X(OV.x), 13, Z(-110), feed);
+  cube(30, 3, 240, '#1d1d1d', X(OV.x), 27, Z(-110), feed);
+  const balls = [...Array(6)].map(() => ball(9, '#f4e0b0', X(OV.x), 36, 0, feed));
+
+  function dress(g, n) {
+    const tube = (a, b, h, c, y) => add(new THREE.CylinderGeometry(a, b, h, 20), c, 0, y, 0, g);
+    const legs = c => g.legs.forEach(q => q.children[0].material = mat(c));
+    const H = g.children.find(m => m.position.y === 61);
+    const tash = () => cube(9, 2, 2, '#1c120d', 0, -2, 12.5, H);
+    if (n === 0) { legs('#1b2236'); cube(8, 20, 2, '#ffffff', 0, 35, 10.5, g); cube(3, 17, 2, '#c22418', 0, 34, 11.8, g); }
+    if (n === 1) { legs('#ffffff'); tube(11, 15, 26, '#e9a23b', 25); cube(2, 16, 2, '#ffffff', 0, 36, 11.5, g); }
+    if (n === 2) { legs('#ffffff'); tube(11, 16, 24, '#fff6e6', 27); tube(12, 12, 5, '#d62f22', 31); ball(12, '#ff6a00', 0, 13, -1, H).scale.set(1.25, 0.65, 1.25); const q = add(new THREE.TorusGeometry(12, 4, 8, 20), '#ff2f7b', 0, 9, 0, H); q.rotation.x = 1.4; tash(); }
+    if (n === 3) { tube(10, 23, 30, '#d81b77', 21); tube(22.5, 23.5, 5, '#ffd21f', 8); const v = add(new THREE.SphereGeometry(15, 16, 10, 3.14, 3.14, 0, 2.3), '#ff8a1f', 0, 1, -1, H); v.material.side = THREE.DoubleSide; ball(2, '#ffd21f', 0, 9, 12, H); }
+    if (n === 4) { tube(10.5, 13, 27, '#ffffff', 19); tube(13, 13.3, 3, '#d9a521', 7); tube(11.2, 11.2, 3, '#d9a521', 31); tash(); cube(10, 2, 1, '#ffffff', 0, 8, 11, H); }
+    if (n === 5) { tube(10, 16, 32, '#1f8a4c', 21); tube(16, 16.5, 4, '#d9a521', 7); const q = cube(7, 34, 3, '#d9a521', 0, 36, 11, g); q.rotation.z = 0.7; ball(7, '#1c120d', 0, 3, -13, H); for (let i = -2; i < 3; i++) ball(1.8, '#ffffff', i * 3.4, 8, -17, H); }
+  }
+
+  const cars = ['#e2362a', '#2d7ff9', '#ffcb2e', '#22b455'].map(c => {
+    const g = new THREE.Group(); sc.add(g);
+    cube(96, 26, 44, c, 0, 22, 0, g, 0.3, 0.25);
+    cube(50, 22, 40, '#c8eeff', -6, 44, 0, g, 0.15);
+    for (const x of [-30, 30]) for (const z of [-23, 23]) { const w = cyl(11, 8, '#1d1d1d', x, 11, z, g); w.rotation.x = Math.PI / 2; }
+    return g;
+  });
+
+  const flat = [...Array(16)].map(() => cube(4, 2, 84, '#aaaaaa', 0, 34, Z(240), snackGroup));
+  const logoTex = tex(1, 1, g => {
+    g.fillStyle = '#e84a72'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#ffcb2e'; g.lineWidth = 14; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = "800 52px 'Baloo 2',sans-serif";
+    g.fillText('GB', 128, 98); g.fillText('PIZZA', 128, 152);
+    g.font = "800 28px 'Baloo 2',sans-serif"; g.fillStyle = '#ffef99';
+    g.fillText('जयपुर', 128, 198);
+  });
+  const logo = new THREE.Mesh(
+    new THREE.CircleGeometry(94, 48),
+    new THREE.MeshStandardMaterial({
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      map: logoTex
+    })
+  );
+  logo.rotation.x = -Math.PI / 2;
+  logo.position.set(X(200), 1, Z(480));
+  logo.receiveShadow = true;
+  sc.add(logo);
+
+  // Build unique 3D monument for each city & apply live theme!
+  function buildLandmark(type, col) {
+    while (landmarkGroup.children.length) landmarkGroup.remove(landmarkGroup.children[0]);
+    cube(74, 8, 56, '#f5efe2', 0, 4, 0, landmarkGroup, 0.7);
+    if (type === 'hawamahal') {
+      // Pink City Hawa Mahal miniature facade!
+      cube(58, 42, 18, '#f08298', 0, 28, -4, landmarkGroup, 0.65);
+      cube(44, 24, 16, '#f49cb0', 0, 60, -4, landmarkGroup, 0.65);
+      cube(24, 14, 14, '#e86a82', 0, 78, -4, landmarkGroup, 0.65);
+      for (const bx of [-18, 0, 18]) for (const by of [24, 40]) cube(8, 10, 4, '#fff7ea', bx, by, 6, landmarkGroup);
+      for (const dx of [-16, 0, 16]) ball(6, '#ffcb2e', dx, dx === 0 ? 89 : 73, -4, landmarkGroup, 0.35);
+    } else if (type === 'kota') {
+      // Education Hub books stack + cable bridge pylon
+      cube(40, 10, 28, '#2d7ff9', -12, 13, 0, landmarkGroup);
+      cube(36, 10, 26, '#e2362a', -12, 23, 0, landmarkGroup);
+      cube(32, 10, 24, '#22b455', -12, 33, 0, landmarkGroup);
+      cyl(4, 62, '#fffdf7', 22, 38, 0, landmarkGroup);
+      cube(24, 4, 6, '#2d7ff9', 14, 62, 0, landmarkGroup);
+    } else if (type === 'safari') {
+      // Ranthambore Safari Arch + palm + golden tiger badge
+      for (const x of [-24, 24]) cyl(5, 48, '#7a4b26', x, 30, 0, landmarkGroup);
+      cube(62, 12, 12, '#2f855a', 0, 56, 0, landmarkGroup);
+      ball(9, '#ff9d1c', 0, 62, 6, landmarkGroup);
+      ball(16, '#3fa34d', -24, 58, -10, landmarkGroup);
+    } else if (type === 'train') {
+      // Gangapur City Express Train Locomotive!
+      cube(54, 22, 24, '#e67e22', 0, 22, 0, landmarkGroup, 0.35);
+      cube(22, 20, 24, '#e2362a', -14, 40, 0, landmarkGroup, 0.35);
+      cyl(6, 18, '#222834', 16, 40, 0, landmarkGroup);
+      for (const x of [-16, 0, 16]) for (const z of [-12, 12]) {
+        const w = cyl(6, 4, '#222222', x, 11, z, landmarkGroup); w.rotation.x = Math.PI / 2;
+      }
+    } else if (type === 'mustard') {
+      // Wazirpur golden sarson mustard field blooms
+      cube(58, 10, 38, '#6e4722', 0, 12, 0, landmarkGroup);
+      for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) {
+        cyl(1.8, 22, '#3a8f3a', i * 11, 24, j * 11, landmarkGroup);
+        ball(5.5, '#ffd82e', i * 11, 36, j * 11, landmarkGroup);
+      }
+    } else if (type === 'mandi') {
+      // Khedli spice & grain sacks
+      for (const [sx, sz, sc2] of [[-16, 0, '#e6b85c'], [0, 4, '#d98a4a'], [16, -2, '#c0392b']]) {
+        cyl(10, 26, sc2, sx, 20, sz, landmarkGroup, 0.85);
+        ball(8, sc2, sx, 34, sz, landmarkGroup, 0.85);
+      }
+    } else if (type === 'textile') {
+      // Gangapur Bhilwara colorful fabric rolls
+      for (let i = 0; i < 4; i++) {
+        const r = cyl(6, 44, ['#9b59b6', '#e2362a', '#ffcb2e', '#2d7ff9'][i], -20 + i * 13, 24, 0, landmarkGroup);
+        r.rotation.x = Math.PI / 2.2;
+      }
+    } else if (type === 'bluehaveli') {
+      // Jodhpur iconic Blue City mini haveli
+      cube(54, 48, 34, '#2563eb', 0, 32, 0, landmarkGroup, 0.6);
+      cube(58, 6, 38, '#93c5fd', 0, 58, 0, landmarkGroup, 0.5);
+      cube(16, 22, 4, '#1e3a8a', 0, 20, 17, landmarkGroup);
+      for (const wx of [-16, 16]) cube(10, 12, 4, '#e0f2fe', wx, 40, 17, landmarkGroup);
+    } else if (type === 'lake') {
+      // Udaipur / Pushkar / Goa shimmering marble fountain pool
+      cyl(28, 10, '#fffdf7', 0, 13, 0, landmarkGroup, 0.35);
+      cyl(23, 6, '#38bdf8', 0, 17, 0, landmarkGroup, 0.15, 0.1);
+      cyl(4, 24, '#e2e8f0', 0, 28, 0, landmarkGroup, 0.25);
+      ball(7, '#bae6fd', 0, 42, 0, landmarkGroup, 0.15);
+    } else if (type === 'desert') {
+      // Jaisalmer golden sand dune + fort turret + cactus
+      ball(28, '#eab308', -8, 12, 0, landmarkGroup, 0.9).scale.set(1.2, 0.65, 0.9);
+      cyl(14, 44, '#d9a441', 14, 28, -4, landmarkGroup, 0.8);
+      add(new THREE.ConeGeometry(16, 16, 10), '#b47b1e', 14, 56, -4, landmarkGroup);
+      cyl(3.8, 26, '#2e7d32', -20, 28, 4, landmarkGroup);
+      cyl(2.8, 12, '#2e7d32', -14, 32, 4, landmarkGroup).rotation.z = -0.8;
+    } else if (type === 'fort') {
+      // Chittorgarh / Bikaner / Delhi royal fort gate + flag
+      cube(58, 42, 22, col, 0, 28, 0, landmarkGroup, 0.7);
+      for (const sx of [-22, -7, 7, 22]) cube(9, 10, 24, col, sx, 53, 0, landmarkGroup, 0.7);
+      cube(18, 24, 5, '#2b130c', 0, 20, 11, landmarkGroup);
+      cyl(1.5, 36, '#fffdf7', 0, 68, 0, landmarkGroup);
+      cube(16, 10, 2, '#ff9d1c', 8, 81, 0, landmarkGroup);
+    } else if (type === 'dome') {
+      // Ajmer / Amritsar / Lucknow / Varanasi / Hyderabad white/gold dome
+      cube(46, 30, 34, '#fffdf7', 0, 23, 0, landmarkGroup, 0.45);
+      add(new THREE.SphereGeometry(18, 16, 12), '#ffcb2e', 0, 44, 0, landmarkGroup, 0.28, 0.55);
+      for (const mx of [-24, 24]) {
+        cyl(4, 52, '#fffdf7', mx, 34, 0, landmarkGroup, 0.4);
+        ball(5, col, mx, 62, 0, landmarkGroup, 0.3);
+      }
+    } else {
+      // Heritage Sandstone Chhatri dome pavilion
+      for (const px of [-16, 16]) for (const pz2 of [-12, 12]) cyl(3, 32, '#e8cfa9', px, 24, pz2, landmarkGroup);
+      add(new THREE.SphereGeometry(18, 16, 10), col, 0, 42, 0, landmarkGroup, 0.55);
+      ball(4, '#ffcb2e', 0, 61, 0, landmarkGroup, 0.25, 0.7);
+    }
+  }
+
+  function rebuildFoodPools() {
+    while (pool.length) sc.remove(pool.pop());
+    while (boxPool.length) sc.remove(boxPool.pop());
+    while (extra[1].length) sc.remove(extra[1].pop());
+    used = 0; boxUsed = 0; cnt[1] = 0;
+  }
+
+  function applyCityTheme(cityId) {
+    const city = getCity(cityId);
+    // Keep original pre-city shop wall/floor/awning/sky colors!
+    // Only update signboard brand, floor medallion, landmark monument & city-authentic 3D food items.
+    redrawTex(archSignTex, g => {
+      g.fillStyle = '#e2362a'; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#ffcb2e'; g.lineWidth = 14; g.strokeRect(8, 8, 240, 240);
+      g.fillStyle = '#fffdf7'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = "800 42px 'Baloo 2',sans-serif";
+      g.fillText(city.brand || city.hi, 128, 96);
+      g.font = "800 32px 'Baloo 2',sans-serif";
+      g.fillStyle = '#ffef99';
+      g.fillText(city.main || city.hi, 128, 170);
+    });
+    redrawTex(logoTex, g => {
+      g.fillStyle = '#e2362a'; g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#ffcb2e'; g.lineWidth = 14; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = "800 36px 'Baloo 2',sans-serif";
+      g.fillText(city.hi, 128, 102);
+      g.font = "800 26px 'Baloo 2',sans-serif"; g.fillStyle = '#ffef99';
+      g.fillText(city.main || '', 128, 152);
+      g.font = "800 22px 'Baloo 2',sans-serif"; g.fillStyle = '#fffdf7';
+      g.fillText(city.snack || '', 128, 192);
+    });
+    buildLandmark(city.lm, city.color);
+    rebuildFoodPools();
+  }
+  applyCityTheme(S.city || 'jaipur');
+
+  const fills = BINS.map(b => {
+    cyl(18, 42, '#22b455', X(b.x), 21, Z(b.y));
+    cyl(20, 4, '#157c3a', X(b.x), 42, Z(b.y));
+    return cyl(14, 12, '#8a8a80', X(b.x), 45, Z(b.y));
+  });
+  cube(80, 45, 55, '#2f5d3a', X(DUMP.x), 23, Z(DUMP.y));
+  cube(84, 6, 59, '#1d3a24', X(DUMP.x), 48, Z(DUMP.y));
+  const junk = [...Array(30)].map(() => {
+    const g = new THREE.Group(); sc.add(g);
+    ball(6, '#eeeeee', 0, 6, 0, g); cube(14, 3, 14, '#c98a4a', 9, 2, 4, g); cyl(4, 10, '#e2362a', -9, 5, -3, g);
+    return g;
+  });
+
+  // Facilities Wing
+  cube(760, 10, 700, '#f3e1bd', X(2500), -5, Z(550));
+  cube(772, 70, 14, '#e2362a', X(2500), 35, Z(196));
+  for (const x of [2114, 2886]) cube(12, 45, 700, '#e2362a', X(x), 22, Z(550));
+  for (const x of [2250, 2500, 2750]) { cube(70, 40, 4, '#bfe6ff', X(x), 42, Z(205)); ball(8, '#ffe2a0', X(x), 80, Z(208)); }
+  for (const [x, y] of [[-398, 260], [2135, 860]]) { cube(10, 90, 70, '#8d522b', X(x), 45, Z(y)); ball(4, '#ffcb2e', X(x) + 9, 45, Z(y) + 20); }
+  for (const [x, y] of [[2150, 230], [2850, 230], [2500, 870]]) { cyl(14, 24, '#b5623a', X(x), 12, Z(y)); ball(22, '#3d8b4a', X(x), 40, Z(y)); }
+  const rooms = { lounge: new THREE.Group(), wc: new THREE.Group(), store: new THREE.Group() };
+  Object.values(rooms).forEach(g => sc.add(g));
+  const box = (g, w, h, d, col, x, y, z) => cube(w, h, d, col, X(x), y, Z(z), g);
+  let g0 = rooms.lounge;
+  box(g0, 150, 22, 50, '#2d7ff9', 2230, 11, 280); box(g0, 150, 40, 14, '#1a54b8', 2230, 30, 255);
+  box(g0, 50, 22, 120, '#e2362a', 2175, 11, 400); box(g0, 14, 40, 120, '#a81e15', 2152, 30, 400);
+  cyl(30, 20, '#8d522b', X(2270), 10, Z(380), g0); cyl(5, 10, '#ffffff', X(2270), 25, Z(380), g0);
+  g0 = rooms.wc;
+  for (const x of [2660, 2780]) { box(g0, 34, 34, 16, '#ffffff', x, 28, 275); cyl(16, 20, '#ffffff', X(x), 10, Z(310), g0); cyl(12, 2, '#9fd4f0', X(x), 21, Z(310), g0); }
+  box(g0, 8, 60, 150, '#9fd4f0', 2720, 30, 310); box(g0, 50, 30, 26, '#eeeeee', 2850, 15, 420);
+  cyl(2, 60, '#8d522b', X(2600), 30, Z(300), g0); box(g0, 26, 8, 12, '#eeeeee', 2600, 4, 300); cyl(12, 18, '#ffcb2e', X(2600), 9, Z(340), g0);
+  g0 = rooms.store;
+  for (const h of [10, 45, 80]) { box(g0, 34, 5, 200, '#8d522b', 2830, h, 750); for (let i = 0; i < 5; i++) box(g0, 26, 22, 28, i % 2 ? '#c98a4a' : '#f4e0b0', 2830, h + 14, 670 + i * 40); }
+  for (let i = 0; i < 4; i++) ball(18, '#222222', X(2600 + i * 34), 14, Z(660), g0);
+  for (let i = 0; i < 3; i++) ball(16, '#222222', X(-62 + i * 26), 13, Z(-175));
+
+  const lot = new THREE.Group(); sc.add(lot);
+  cube(330, 6, 520, '#4a4e5c', X(1010), -4, Z(860), lot);
+  for (let i = 0; i < 4; i++) {
+    const z = Z(700 + i * 110), cc = ['#e2362a', '#2d7ff9', '#ffcb2e', '#eeeeee'][i];
+    cube(100, 26, 52, cc, X(1090), 22, z, lot); cube(54, 22, 46, '#c8eeff', X(1100), 45, z, lot); cube(120, 2, 5, '#ffffff', X(1090), 0, z + 52, lot);
+  }
+  wings.forEach((g, i) => {
+    const f = i + 4, q = STN[f], x = X(q.x), z = Z(q.y);
+    g.add(cube(80, 55, 50, ['#8a2be2', '#e8781f', '#22b455'][i], x, 27, z));
+    g.add(ball(24, '#a94f2c', x, 54, z - 6));
+    g.add(cube(34, 30, 390, '#1d1d1d', x, 16, Z(30)));
+    g.add(cube(q.x - 770, 30, 90, '#444444', X((q.x + 770) / 2), 15, Z(240)));
+  });
+
+  const door = cube(104, 92, 8, '#8d522b', -160, 46, -587);
+  const mug = cyl(6, 14, '#f4a020', 0, 0, 0);
+  const parts = { fridge: [], party: [] }, main = [], extras = [];
+  for (const m of sc.children) {
+    if (m === dtGroup || m === guideGroup || m === ovenGroup || m === doughGroup || m === boostAnnex || m === snackGroup || m === restGroup || m === feed) continue;
+    const { x, y, z } = m.position;
+    if (y <= 8) continue;
+    if (x >= -605 && x <= -440 && z > 360 && z < 700) parts.fridge.push(m);
+    else if (x === 520 && z <= 80 && z >= -60) parts.party.push(m);
+    if (z === Z(CT.y) && x === X(CT.x) && (y === 18 || y === 39)) main.push(m);
+    else if (Math.abs(x - X(CT.x)) === 97 && Math.abs(z - Z(CT.y)) < 12) extras.push(m);
+  }
+  const moneyMeshes = [...Array(10)].map(() => cyl(6, 3, '#ffcb2e', 0, 0, 0, sc, 0.25, 0.7));
+  const dtMoneyMeshes = [...Array(8)].map(() => cyl(6, 3, '#ffcb2e', 0, 0, 0, sc, 0.25, 0.7));
+  const steam = [...Array(8)].map(() => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(7, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }));
+    sc.add(m); return m;
+  });
+
+  // Pre-allocated vector for projection (zero GC!)
+  const v3 = new THREE.Vector3();
+  const look = { x: 0, z: 0 };
+  const chefO = { x: 0, y: 0 };
+
+  const _bgTarget = new THREE.Color('#7fd0f8');
+  const _fogTarget = new THREE.Color('#c8eeff');
+  let _lastBgHex = '#7fd0f8', _lastFogHex = '#c8eeff';
+  const _pt = { x: 0, y: 0 };
+  let _curFont = '', _lastBanner = '';
+  const _txtWCache = new Map();
+  const _lblCache = new Map();
+  let _lblDpr = 0;
+  function setFont(f) { if (_curFont !== f) { c.font = f; _curFont = f; } }
+  function measureCached(s, f) {
+    setFont(f);
+    const key = f + '|' + s;
+    let w = _txtWCache.get(key);
+    if (w === undefined) {
+      w = c.measureText(s).width;
+      if (_txtWCache.size > 300) _txtWCache.clear();
+      _txtWCache.set(key, w);
+    }
+    return w;
+  }
+
+  function resize() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1 : 1.5);
+    if (_lblDpr !== dpr) { _lblCache.clear(); _lblDpr = dpr; }
+    R.setPixelRatio(dpr);
+    R.setSize(vw, vh, false);
+    cv.width = Math.round(vw * dpr);
+    cv.height = Math.round(vh * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    _curFont = '';
+    cam.aspect = vw / vh;
+    cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function proj(x, y, h = 0) {
+    v3.set(X(x), h, Z(y)).project(cam);
+    if (v3.z < -1 || v3.z > 1) return null;
+    _pt.x = (v3.x + 1) * vw * 0.5;
+    _pt.y = (1 - v3.y) * vh * 0.5;
+    return _pt;
+  }
+
+  function label3D(s, x, y, h = 0, size = 13, fill = '#241933', stroke = '#fffdf7') {
+    const pt = proj(x, y, h);
+    if (!pt || pt.x < -100 || pt.x > vw + 100 || pt.y < -45 || pt.y > vh + 45) return;
+    const key = size + '|' + fill + '|' + stroke + '|' + s;
+    let spr = _lblCache.get(key);
+    if (!spr) {
+      if (_lblCache.size > 260) _lblCache.clear();
+      const oc = document.createElement('canvas');
+      const og = oc.getContext('2d');
+      const f = `800 ${size}px 'Baloo 2',system-ui,sans-serif`;
+      og.font = f;
+      const w = Math.ceil(og.measureText(s).width) + 12;
+      const hh = Math.ceil(size * 1.45) + 10;
+      oc.width = Math.ceil(w * dpr);
+      oc.height = Math.ceil(hh * dpr);
+      og.setTransform(dpr, 0, 0, dpr, 0, 0);
+      og.font = f;
+      og.textAlign = 'center';
+      og.textBaseline = 'middle';
+      og.lineWidth = size < 10 ? 2 : 4;
+      og.lineJoin = 'round';
+      og.strokeStyle = stroke;
+      og.strokeText(s, w * 0.5, hh * 0.5);
+      og.fillStyle = fill;
+      og.fillText(s, w * 0.5, hh * 0.5);
+      spr = { cv: oc, w, h: hh };
+      _lblCache.set(key, spr);
+    }
+    c.drawImage(spr.cv, Math.round(pt.x - spr.w * 0.5), Math.round(pt.y - spr.h * 0.5), spr.w, spr.h);
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function orderBubble(s, x, y, h, pct, isVip, isAngry) {
+    const pt = proj(x, y, h);
+    if (!pt || pt.x < -80 || pt.x > vw + 80 || pt.y < -35 || pt.y > vh + 35) return;
+    const f = `700 ${isAngry ? 8 : 7}px 'Baloo 2',system-ui,sans-serif`;
+    const tw = Math.max(28, measureCached(s, f) + 9);
+    const bh = isAngry ? 16 : 18;
+    const bx = Math.round(pt.x - tw * 0.5), by = Math.round(pt.y - bh * 0.5);
+    roundRectPath(bx, by, tw, bh, 5);
+    c.fillStyle = isAngry ? '#ffe6e3' : isVip ? '#fff5c2' : '#fffdf7';
+    c.fill();
+    c.lineWidth = 1.2;
+    c.strokeStyle = isAngry ? '#d62f22' : isVip ? '#c98c0b' : '#241933';
+    c.stroke();
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = isAngry ? '#b81d13' : '#241933';
+    c.fillText(s, pt.x, by + (isAngry ? 8.5 : 7.5));
+    if (!isAngry && pct !== null) {
+      const barW = tw - 8, barX = bx + 4, barY = by + bh - 4.5;
+      c.fillStyle = 'rgba(36,25,51,0.16)';
+      roundRectPath(barX, barY, barW, 2.5, 1.2); c.fill();
+      c.fillStyle = pct > 0.5 ? '#22b455' : pct > 0.25 ? '#f9a818' : '#e2362a';
+      roundRectPath(barX, barY, Math.max(1.5, barW * pct), 2.5, 1.2); c.fill();
+    }
+    c.textBaseline = 'alphabetic';
+  }
+
+  function getGuideTarget() {
+    if (up || fac) return null;
+    const ct = curCity();
+    if (P.bag) return { x: DUMP.x, y: DUMP.y, msg: 'Take the garbage bag to the Dumpster' };
+    if (P.d) return { x: OV.x, y: OV.y + 45, msg: 'Drop dough at the Oven' };
+    if (P.n > 0) {
+      if (S.drivethru && dtCars.length > 0 && dtStock < 2) {
+        return { x: DT.x, y: DT.y + 30, msg: 'Stock the Drive-Thru window!' };
+      }
+      return { x: CT.x - 10, y: CT.y + 50, msg: ct.main + ' काउंटर पर रखें' };
+    }
+    if (dtPile >= 15) return { x: DTCASH.x, y: DTCASH.y + 20, msg: 'Collect Drive-Thru cash!' };
+    if (pile >= 10) return { x: CASH.x, y: CASH.y, msg: 'Collect cash at the Register!' };
+    if (S.dough === 0) return { x: SHELF.x, y: SHELF.y + 30, msg: 'डंपस्टर के पास से Pro Dough लें' };
+    // Suggest first affordable pad early
+    const nextPad = pads.find(p => !locked(p[0]) && S[p[0]] < (p[5] || 99) && S.money >= price(p) && p[0] !== 'front');
+    if (nextPad && ready < 2) return { x: nextPad[3], y: nextPad[4], msg: 'Unlock: ' + nextPad[1] + ' (🪙' + price(nextPad) + ')' };
+    if (ready > 0) return { x: OV.x, y: OV.y + 50, msg: ct.mainIcon + ' ' + ct.main + ' तैयार है!' };
+    return { x: OV.x, y: OV.y + 50, msg: ct.main + ' बन रहा है...' };
+  }
+
+  // ---------- Render Frame ----------
+  function draw(dt = 0.016) {
+    c.clearRect(0, 0, vw, vh);
+    used = 0; boxUsed = 0;
+    for (let i = 0; i < pool.length; i++) pool[i].visible = false;
+    for (let i = 0; i < boxPool.length; i++) boxPool[i].visible = false;
+    cnt.fill(0);
+    for (let i = 0; i < extra.length; i++) {
+      const arr = extra[i];
+      for (let j = 0; j < arr.length; j++) arr[j].visible = false;
+    }
+
+    // Classic original sunny atmosphere (cached Color targets — zero per-frame allocations!)
+    const bgHex = up ? '#1a103b' : rush > 0 ? '#ffd88a' : '#7fd0f8';
+    const fogHex = up ? '#1a103b' : rush > 0 ? '#ffe7b3' : '#c8eeff';
+    if (_lastBgHex !== bgHex) { _lastBgHex = bgHex; _bgTarget.set(bgHex); }
+    if (_lastFogHex !== fogHex) { _lastFogHex = fogHex; _fogTarget.set(fogHex); }
+    const skyLerp = 1 - Math.exp(-5 * dt);
+    sc.background.lerp(_bgTarget, skyLerp);
+    sc.fog.color.lerp(_fogTarget, skyLerp);
+
+    // Tiered Modern Oven & Dough Station visual evolution
+    const ovTier = S.oven >= 4 ? 2 : S.oven >= 2 ? 1 : 0;
+    ovenTiers.forEach((g, idx) => g.visible = idx === ovTier);
+    const dgTier = (S.doughUp || 0) >= 4 ? 2 : (S.doughUp || 0) >= 2 ? 1 : 0;
+    doughTiers.forEach((g, idx) => g.visible = idx === dgTier);
+    if (dgTier === 2) mixerArm.rotation.y = t * 5.2;
+
+    const firePulse = 1 + Math.sin(t * 10) * 0.25 + (rush > 0 ? 0.25 : 0);
+    fire0.scale.setScalar(firePulse);
+    fire1.scale.setScalar(0.95 + Math.sin(t * 12) * 0.14);
+    fire2.scale.setScalar(0.95 + Math.sin(t * 16) * 0.18);
+    const ovTop = ovTier === 2 ? 95 : ovTier === 1 ? 82 : 84;
+    steam.forEach((m, i) => {
+      const q = (t * 0.48 + i / 8) % 1;
+      m.visible = ready > 0;
+      m.position.set(X(OV.x) + Math.sin(i * 2 + t) * 14, ovTop + 12 + q * 75, Z(OV.y - 24));
+      m.scale.setScalar(0.55 + q);
+      m.material.opacity = 0.34 * (1 - q);
+    });
+
+    for (let i = 0; i < ready; i++) pz(X(OV.x) + (i % 2 ? 17 : -17), ovTop + (i / 2 | 0) * 7, Z(OV.y - 24));
+    stock.forEach((n, f) => {
+      const slotX = !S.counter && f === 0 ? X(CT.x) : X(CT.x) - 126 + f * 42;
+      for (let i = 0; i < Math.min(n, 4); i++) pz(slotX, 44 + i * 9, Z(CT.y), f);
+    });
+    if (S.snacks) for (let f = 1; f < 4; f++) for (let i = 0; i < snack[f]; i++) pz(X(STN[f].x) - 24 + i * 12, 56, Z(STN[f].y) + 14, f);
+
+    // Drive-Thru packed pizza boxes stack!
+    dtGroup.visible = !!S.drivethru;
+    for (let i = 0; i < dtStock; i++) pz(X(DT.x) + 18, 46 + i * 6.5, Z(DT.y - 20), 0, true);
+    dtNotes.forEach((n, i) => { n.visible = i < Math.ceil(dtPile / 8); n.position.y = 10 + (i / 4 | 0) * 6 + Math.sin(t * 5 + i) * 1.2; });
+    dtCarMeshes.forEach((gm, i) => {
+      const car = dtCars[i];
+      gm.visible = !!car;
+      if (car) {
+        gm.position.set(X(car.x), 0, Z(car.y));
+        if (gm._lastCol !== car.color || gm._lastVip !== car.vip) {
+          gm._lastCol = car.color; gm._lastVip = car.vip;
+          gm.body.material = mat(car.color, 0.25, car.vip ? 0.55 : 0.2);
+        }
+      }
+    });
+
+    snackGroup.visible = !!S.snacks;
+    rollers.forEach((m, k) => m.position.z = Z(-165 + ((k % 20) * 19.5 + t * 40) % 390));
+    for (const o of trays) {
+      const x = STN[o.f].x, vDist = 405, hDist = Math.max(0, x - 485), d = o.p * (vDist + hDist);
+      pz(X(d < vDist ? x : x - (d - vDist)), 37, Z(d < vDist ? -165 + d : 240), o.f);
+    }
+    flat.forEach((m, k) => m.position.x = X(795 - (k * 20 + t * 40) % 315));
+    notes.forEach((n, i) => { n.visible = i < Math.ceil(pile / 8); n.position.y = 12 + (i / 6 | 0) * 6 + Math.sin(t * 5 + i) * 1.2; });
+
+    for (const [o, g] of folk) {
+      if (o !== P && o !== dtWorker && !staff.includes(o) && !cleaners.includes(o) && o !== chefO && !cust.includes(o) && !D.includes(o) && !DJ.includes(o) && !police2.includes(o) && !diners.includes(o) && !cops.includes(o) && o !== doc) {
+        sc.remove(g); folk.delete(o);
+      }
+    }
+
+    door.visible = shut > 0;
+    lot.visible = !!S.park;
+    parts.fridge.forEach(m => m.visible = !!S.fridge);
+    parts.party.forEach(m => m.visible = !!S.party);
+    main.forEach(m => m.scale.x = S.counter ? 1 : 0.5);
+    extras.forEach(m => m.visible = !!S.counter);
+
+    police2.forEach(o => {
+      const g = person(o, '#8a7a45', '#4a3f22');
+      if (!g.stick) g.stick = cyl(2, 44, '#5c3318', 0, -34, 6, g.arms[1]);
+      g.arms[1].rotation.x = -2 + Math.sin(t * 14) * 0.9;
+    });
+
+    if (sip > 0) {
+      const g = folk.get(P);
+      if (g) { g.arms[1].rotation.x = -2.3 + Math.sin(t * 5) * 0.2; mug.position.set(g.position.x + Math.sin(g.rotation.y) * 16, 62, g.position.z + Math.cos(g.rotation.y) * 16); }
+    }
+    mug.visible = sip > 0;
+    dining.visible = !!S.room;
+    for (const k in rooms) rooms[k].visible = !!S[k];
+    cleaners.forEach(w => person(w, '#22b455', '#22b455'));
+    junk.forEach((g, i) => { const q = trash[i]; g.visible = !!q; if (q) g.position.set(X(q.x), 0, Z(q.y)); });
+    BINS.forEach((b, i) => { fills[i].visible = b.n > 0; fills[i].scale.y = Math.max(0.1, b.n / 10); fills[i].position.y = 42 + b.n * 0.6; });
+    person(doc, '#ffffff', '#2d7ff9');
+
+    while (grown.length < S.front) {
+      const z = 870 + grown.length * 300, y = z + 340, g = new THREE.Group(); sc.add(g);
+      g.add(slab(1212, 10, 300, wood, 0, -5, z, 0.5));
+      g.add(slab(12, 50, 300, brick, -606, 25, z, 0.85));
+      g.add(slab(12, 50, 300, brick, 606, 25, z, 0.85));
+      for (const x of [0, 400]) { TABLES.push([x, y]); table(x, y, x > 0, dining); }
+      grown.push(g);
+    }
+
+    pads.forEach((p, i) => {
+      if (p[0] === 'front') { p[4] = 990 + S.front * 300; padM[i].position.z = Z(p[4]); }
+      const vis = !locked(p[0]) && S[p[0]] < (p[5] || 99);
+      padM[i].visible = vis;
+      if (vis) {
+        const ratio = Math.min(1, Math.max(0.001, (paid[p[0]] || 0) / price(p)));
+        padM[i].fill.visible = (paid[p[0]] || 0) > 0;
+        padM[i].fill.scale.x = ratio;
+        padM[i].position.y = 1.2 + Math.sin(t * 3 + i) * 0.5;
+      }
+    });
+
+    D.forEach(w => person(w, '#2d7ff9', '#2d7ff9'));
+    DJ.forEach((o, i) => {
+      const col = ['#ff3d7f', '#ffcb2e', '#2fd6c4', '#9b5cff', '#ff8a1f', '#eeeeee'][i % 6];
+      const pair = (i - 1) / 2 | 0, couple = i && pair % 2 === 0, side = i % 2 ? 1 : -1, a = t * 1.6 + pair;
+      if (couple) { o.x = o.hx + Math.cos(a) * 22 * side; o.y = o.hy + Math.sin(a) * 22 * side; }
+      const g = person(o, col), b = Math.abs(Math.sin(t * 6.5 + i));
+      g.position.y = b * (couple ? 5 : 12);
+      if (couple) { g.rotation.y = Math.atan2(-Math.cos(a) * side, -Math.sin(a) * side); g.arms.forEach((m, j) => m.rotation.x = j ? -1.5 : -2); }
+      else { g.rotation.y = Math.sin(t * 3 + i) * 1.2; g.rotation.z = Math.sin(t * 6.5 + i) * 0.12; g.arms.forEach((m, j) => m.rotation.x = -1.6 - Math.sin(t * 6.5 + j * 3.14) * 1.2); g.legs[0].rotation.x = Math.sin(t * 6.5) * 0.5; }
+    });
+
+    diners.forEach(d => { const g = person(d, '#ff8a1f'); g.position.y = 4; g.rotation.y = 1.57; g.legs.forEach(q => q.rotation.x = -1.5); });
+    cops.forEach(o => { const g = person(o, '#8a7a45', '#4a3f22'); if (!g.stick) g.stick = cyl(2, 44, '#5c3318', 0, -34, 6, g.arms[1]); g.arms[1].rotation.x = -2 + Math.sin(t * 14) * 0.9; });
+    if (up) tiles.forEach((m, i) => m.material.color.setHSL((i * 0.13 + (t * 2 | 0) * 0.17) % 1, 0.9, 0.5));
+    lorry.visible = truck >= 0;
+    lorry.position.set(X(-480), 0, Z(860) + (truck < 3 ? (3 - truck) * 180 : truck > 5 ? -(truck - 5) * 220 : 0));
+    wings.forEach((g, i) => g.visible = i < S.big);
+    backWall.position.x = 606 + S.big * 300;
+    eastWall.position.x = lot.position.x = S.big * 300;
+
+    person(P, '#e2362a', '#fffdf7'); carried(P);
+    if (S.drivethru && S.dtw) { person(dtWorker, '#22b455', '#ffcb2e'); carried(dtWorker); }
+    staff.slice(0, S.help).forEach(w => { person(w, '#7b5cc4', '#ffd65c'); carried(w); });
+    if (S.chef) { chefO.x = OV.x + 70; chefO.y = OV.y + 20; person(chefO, '#ffffff', '#ffffff'); }
+    cust.forEach(k => {
+      if (!k.look) k.look = genCustomerLook(k.vip);
+      person(k, k.look.shirt, null, k.vip, k.look);
+    });
+
+    cars.forEach((g, i) => {
+      const d = i % 2 ? -1 : 1;
+      g.position.set(d * ((t * (160 + i * 25) + i * 650) % 2600 - 1300), 0, i % 2 ? -848 : -750);
+      g.rotation.y = d < 0 ? Math.PI : 0;
+    });
+    feed.visible = !!S.auto;
+    balls.forEach((m, i) => m.position.z = Z(-225 + (i * 40 + t * 50) % 235));
+    if (dancing > 0) {
+      const g = folk.get(P);
+      if (g) { g.rotation.y = t * 8; g.position.y = Math.abs(Math.sin(t * 9)) * 18; g.arms.forEach(a => a.rotation.x = -2.8); }
+    }
+
+    // Flying pizzas between oven, hands & counter
+    for (let i = fly.length; i--;) {
+      const f = fly[i]; f.p += 0.08;
+      if (f.p >= 1) { fly.splice(i, 1); continue; }
+      pz(f.a.x + (f.b.x - f.a.x) * f.p, f.a.y + (f.b.y - f.a.y) * f.p + Math.sin(f.p * 3.14) * 58, f.a.z + (f.b.z - f.a.z) * f.p, f.type).rotation.y = f.p * 6.3;
+    }
+
+    // Guiding Arrow around player feet
+    const guide = started ? getGuideTarget() : null;
+    if (guide && !near(P, guide.x, guide.y, 68)) {
+      guideGroup.visible = true;
+      guideGroup.position.set(X(P.x), 0, Z(P.y));
+      guideGroup.rotation.y = Math.atan2(X(guide.x) - X(P.x), Z(guide.y) - Z(P.y));
+      const bob = 1 + Math.sin(t * 8) * 0.14;
+      guideShaft.scale.setScalar(bob);
+      guideHead.scale.setScalar(bob);
+    } else {
+      guideGroup.visible = false;
+    }
+    const bannerTxt = started && guide ? guide.msg : '';
+    if (_lastBanner !== bannerTxt) { _lastBanner = bannerTxt; $('task-banner').textContent = bannerTxt; }
+
+    // Smooth Frame-Rate-Independent Camera Follow!
+    const isPortrait = vw < vh;
+    const distScale = isPortrait ? 1.18 : 0.94;
+    const shakeX = shakeT > 0 ? Math.sin(t * 60) * shakeT * 18 : 0;
+    const shakeZ = shakeT > 0 ? Math.cos(t * 52) * shakeT * 14 : 0;
+    const tx = started ? X(P.x) * (up || fac ? 1 : 0.8) : 40 * Math.sin(t * 0.35);
+    const tz = started ? Math.max(-900, Math.min(820 + S.front * 300, Z(P.y))) : -120;
+    const camLerp = 1 - Math.exp(-8.5 * dt);
+    look.x += (tx - look.x) * camLerp;
+    look.z += (tz - look.z) * camLerp;
+    cam.position.set(look.x + shakeX, (started ? 720 : 660) * distScale, look.z + (started ? 380 : 480) * distScale + shakeZ);
+    cam.lookAt(look.x, 20, look.z - 25);
+
+    moneyMeshes.forEach((m, i) => { const o = coins[i]; m.visible = !!o && o.d <= 0; if (o) { m.position.set(X(o.x), 42, Z(o.y)); m.rotation.z = t * 6; } });
+    dtMoneyMeshes.forEach((m, i) => { const o = dtCoins[i]; m.visible = !!o && o.d <= 0; if (o) { m.position.set(X(o.x), 42, Z(o.y)); m.rotation.z = t * 6; } });
+
+    R.render(sc, cam);
+
+    // 2D Projected Speech Bubbles & Crisp Arcade Labels
+    if (started) {
+      const ctNow = curCity();
+      cust.forEach(k => {
+        if (k.angry) { if (k.x < 950) orderBubble(k.say, k.x, k.y, 104, null, false, true); }
+        else if (!k.done && k.x < 950) {
+          const ordTxt = k.order.map(f => cityIcon(f) + ' ' + cityItemName(f)).join(' + ');
+          const s = (k.vip ? '👑 ' : '') + ordTxt + (k.drink ? ' + 🥤' : '') + ' · ' + Math.ceil(k.pat) + 's';
+          orderBubble(s, k.x, k.y, 94, Math.max(0, k.pat / (k.maxPat || 45)), k.vip, false);
+        }
+      });
+
+      dtCars.forEach((car, i) => {
+        if (car.state === 1 && i === 0) {
+          orderBubble((car.vip ? '👑 ' : '🚗 ') + ctNow.mainIcon + ' ' + ctNow.main + ' ×' + (car.want - car.got) + ' · ' + Math.ceil(car.pat) + 's', car.x, car.y, 84, Math.max(0, car.pat / 45), car.vip, false);
+        }
+      });
+
+      label3D('Officer', -668, 590, 98, 11, '#1a54b8');
+      label3D('BOOST LAB ⬅', -406, 595, 112, 13, '#1a54b8');
+      label3D('BOOST LAB', -560, 480, 82, 14, '#1a54b8');
+      label3D('EXIT', 800 + S.big * 300, 720, 135, 15, '#e2362a');
+      BINS.forEach(b => label3D(b.n >= 10 ? 'डस्टबिन FULL' : 'डस्टबिन ' + b.n + '/10', b.x, b.y, 76, 11));
+      label3D('डंपस्टर', DUMP.x + 12, DUMP.y, 86, 12);
+      if (P.trash || P.bag) label3D(P.bag ? '🗑️ कचरा बैग' : '🧻 कचरा ×' + P.trash, P.x, P.y, 142, 12);
+      label3D('Facilities', -355, 260, 105, 11);
+      label3D('Exit to shop', 2180, 860, 105, 11);
+      if (S.wc) label3D(dirty > 30 ? 'Clean me!' : 'Toilets ✓', 2720, 330, 80, 12);
+      if (S.store) label3D('Storage', 2790, 750, 120, 12);
+      diners.forEach(d => label3D('🙋 ' + cityIcon(d.f) + ' ' + cityItemName(d.f), d.x, d.y, 100, 7.5, '#d62f22'));
+      cops.forEach(o => label3D('👮 हटो यहाँ से, निकम्मो!', o.x, o.y, 124, 12, '#d62f22'));
+      if (S.park) label3D('🅿️ Parking', 1000 + S.big * 300, 640, 62, 13);
+      if (up) label3D('🍺 Beer bar', -1100, 230, 102, 15);
+      police2.forEach(o => label3D(o === raid ? '👮 बाहर निकलो!' : '👮 चलो बाहर!', o.x, o.y, 124, 12, '#d62f22'));
+      label3D(ctNow.hi + ' · बाहर जाएँ ↑', 40, -250, 165, 14, '#e2362a');
+      label3D(ctNow.specIcon + ' ' + ctNow.hi, -195, -318, 96, 12, '#241933');
+      const ovName = S.oven >= 4 ? 'Turbo Oven' : S.oven >= 2 ? 'Pro Oven' : 'Oven';
+      label3D(ctNow.mainIcon + ' ' + ctNow.main + ' (' + ovName + ' · ' + S.dough + '/' + maxDough() + ')', OV.x, OV.y + 62, 22, 12, '#a81e15');
+      if (ready > 0) label3D(ctNow.mainIcon + ' ' + ctNow.main + ' ×' + ready, OV.x, OV.y - 24, ovTop + 26 + (ready >> 1) * 7, 11, '#8c1d13');
+      if (S.drivethru) {
+        label3D('Drive-Thru · ' + ctNow.mainIcon + ' ' + ctNow.main + ' (' + dtStock + '/6)', DT.x, DT.y - 35, 96, 12, '#e2362a');
+        if (dtPile) label3D('🪙 ' + dtPile, DTCASH.x, DTCASH.y, 68, 16, '#157c3a');
+      }
+      if (S.fridge) label3D('🥤 कोल्ड ड्रिंक फ्रिज (' + fridge + ')', -340, 860, 125, 11, '#1a54b8');
+      if (S.fridge) label3D('🥤 कोल्ड ड्रिंक (' + cans + ')', 470, 300, 62, 11, '#1a54b8');
+
+      // Name above EVERY snack station (1..6)!
+      for (let i = 1; i < 4 + S.big; i++) {
+        if (S.snacks && STN[i]) {
+          label3D(cityIcon(i) + ' ' + cityItemName(i) + (snack[i] ? ' ×' + snack[i] : ''), STN[i].x, STN[i].y, 118, 11, '#241933');
+        }
+      }
+      // Name above EVERY moving conveyor food tray!
+      for (const o of trays) {
+        const tx2 = STN[o.f].x, vDist = 405, hDist = Math.max(0, tx2 - 485), d = o.p * (vDist + hDist);
+        const lx = d < vDist ? tx2 : tx2 - (d - vDist), ly = d < vDist ? -165 + d : 240;
+        label3D(cityItemName(o.f), lx, ly, 58, 9, '#44335a');
+      }
+      // Name above EVERY item stack on the Counter!
+      stock.forEach((n, f) => {
+        if (!n) return;
+        const slotX = !S.counter && f === 0 ? CT.x : CT.x - 126 + f * 42;
+        const lh = 68 + Math.min(n, 4) * 9 + (f % 3) * 22;
+        label3D(cityIcon(f) + ' ' + cityItemName(f) + ' ×' + n, slotX, CT.y, lh, 10, '#241933');
+      });
+      // Name above Player, Waiters & DT Worker carried items + Sleeping Zzz bubbles!
+      for (const holder of [P, dtWorker, ...staff.slice(0, S.help)]) {
+        if (holder && holder.n > 0 && holder.items && holder.items.length) {
+          const topF = holder.items[holder.items.length - 1];
+          label3D(cityIcon(topF) + ' ' + cityItemName(topF) + (holder.n > 1 ? ' ×' + holder.n : ''), holder.x, holder.y, 122 + holder.n * 5, 10, '#241933');
+        }
+      }
+      label3D('😴 आराम क्षेत्र (Relief Area)', REST_CENTER.x, REST_CENTER.y - 90, 22, 11, '#1d5e45');
+      for (const w of [dtWorker, ...staff.slice(0, S.help), ...cleaners]) {
+        if (!w) continue;
+        if (w.sleeping) label3D('😴 Zzz... (जगाओ!)', w.x, w.y, 62, 11, '#1a54b8');
+        else if (w.goingRest) label3D('🥱 आराम के लिए...', w.x, w.y, 108, 10, '#6e4c1e');
+      }
+
+      if (S.party) label3D('Stairs ⬆', 720, 455, 36, 12);
+      if (up) label3D('Stairs ⬇', -1690, 665, 36, 12);
+      label3D('Counter', CT.x, CT.y + 56, 20, 12);
+      label3D('Donate', CT.x - 97, CT.y + 5, 82, 10);
+      label3D('Digestive', CT.x + 97, CT.y + 5, 90, 10);
+      label3D(pile ? '🪙 ' + pile : 'Register', CASH.x, CASH.y + 38, 22, pile ? 16 : 12, pile ? '#157c3a' : '#241933');
+      const dgName = (S.doughUp || 0) >= 4 ? 'Smart Dough' : (S.doughUp || 0) >= 2 ? 'Pro Dough' : 'Pro Dough';
+      label3D(dgName, SHELF.x - 10, SHELF.y + 54, 22, 12);
+      if (P.d) label3D('🥣 आटा ×' + P.d, P.x, P.y, 110, 13);
+
+      for (const p of pads) {
+        const [k, name, , x, y] = p;
+        if (locked(k) || S[k] >= (p[5] || 99)) continue;
+        label3D(name, x, y - 13, 6, 12, '#241933');
+        label3D('🪙' + (price(p) - (paid[k] || 0)), x, y + 7, 6, 15, '#c21e14');
+        label3D(k === 'menu' ? MENU[S.menu] : 'Lv ' + S[k], x, y + 25, 6, 10, '#44335a');
+      }
+
+      // 2D Projected Confetti Sparks
+      for (const s of sparks) {
+        const pt = proj(s.x, s.y, s.h);
+        if (!pt) continue;
+        c.globalAlpha = Math.max(0, s.life);
+        c.fillStyle = s.col;
+        c.beginPath();
+        c.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+
+      // Floating "+Coins" Popups
+      for (const p of popups) {
+        const pt = proj(p.x, p.y, p.h);
+        if (!pt) continue;
+        c.globalAlpha = Math.min(1, p.life * 2);
+        label3D(p.text, p.x, p.y, p.h, p.size, p.col, '#ffffff');
+      }
+      c.globalAlpha = 1;
+
+      // Floating Touch Joystick Feedback
+      if (drag) {
+        const P0 = v => Math.max(-34, Math.min(34, v));
+        c.globalAlpha = 0.34;
+        c.fillStyle = '#241933';
+        c.beginPath(); c.arc(drag.sx, drag.sy, 40, 0, 7); c.fill();
+        c.globalAlpha = 0.85;
+        c.fillStyle = '#fffdf7';
+        c.beginPath(); c.arc(drag.sx + P0(drag.x - drag.sx), drag.sy + P0(drag.y - drag.sy), 19, 0, 7); c.fill();
+        c.globalAlpha = 1;
+      } else if (isCoarsePointer) {
+        const jx = 74, jy = vh - 86;
+        c.globalAlpha = 0.28;
+        c.strokeStyle = '#fffdf7'; c.lineWidth = 4;
+        c.beginPath(); c.arc(jx, jy, 34, 0, 7); c.stroke();
+        c.fillStyle = '#fffdf7';
+        c.beginPath(); c.arc(jx, jy, 14, 0, 7); c.fill();
+        c.globalAlpha = 1;
+      }
+    }
+
+    refreshHudDOM();
+  }
+
+  // ---------- Pointer & Keyboard Controls ----------
+  cv.addEventListener('pointerdown', e => {
+    unlockAudio();
+    if (!started) return;
+    cv.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag && drag.id === e.pointerId) { drag.x = e.clientX; drag.y = e.clientY; }
+  });
+  const endDrag = e => { if (drag && (!e || drag.id === e.pointerId)) drag = null; };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('keydown', e => {
+    keys[e.key] = 1;
+    if (e.key.startsWith('Arrow')) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => { keys[e.key] = 0; });
+  window.addEventListener('blur', () => { keys = {}; drag = null; });
+
+  // Auto-save every 2s (preserves pizzaEmpire2 key!)
+  setInterval(() => {
+    try {
+      const saveObj = {
+        ...S,
+        money: S.money + pile + dtPile + Object.values(paid).reduce((a, b) => a + b, 0),
+        lastTs: Date.now()
+      };
+      localStorage.pizzaEmpire2 = JSON.stringify(saveObj);
+    } catch (e) {}
+  }, 2000);
+
+  // ---------- Software-WebGL-Safe Loop Pacing ----------
+  let last = performance.now(), frameId = 0;
+  function afterDraw(cb) {
+    const gl = R.getContext();
+    if (gl && typeof gl.fenceSync === 'function') {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (st === gl.UNSIGNALED) frameId = setTimeout(poll, 4);
+        else { gl.deleteSync(sync); frameId = setTimeout(cb, 24); }
+      };
+      frameId = setTimeout(poll, 4);
+    } else {
+      frameId = requestAnimationFrame(cb);
+    }
+  }
+
+  function loop(now) {
+    const ts = typeof now === 'number' ? now : performance.now();
+    const dt = Math.min(0.033, Math.max(0.001, (ts - last) / 1000 || 0.016));
+    last = ts;
+    try {
+      update(dt);
+      draw(dt);
+    } catch (e) {
+      say('Error: ' + e.message);
+    }
+    if (isSoftwareGl) afterDraw(loop);
+    else frameId = requestAnimationFrame(loop);
+  }
+  frameId = requestAnimationFrame(loop);
+  window.addEventListener('beforeunload', () => { cancelAnimationFrame(frameId); clearTimeout(frameId); });
+})();
+</script>
+</body>
+</html>

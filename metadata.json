@@ -1,0 +1,6 @@
+{
+  "name": "Pizza Empire 3D",
+  "description": "A colorful 3D pizza restaurant tycoon game for phones. Stock the oven, serve queuing customers, collect coins, hire staff and unlock a dining room.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
